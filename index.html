@@ -353,7 +353,11 @@
       </div>
 
       <div class="row-between" style="margin-bottom:10px;">
-        <button type="button" class="btn btn-sm" onclick="window.orgNextPending()">Próxima pendente →</button>
+        <div class="row" style="gap:6px;">
+          <button type="button" class="btn btn-sm" onclick="window.orgNextPending()">Próxima pendente →</button>
+          <button type="button" class="btn btn-sm" style="border-color:var(--accent-bd);color:var(--blue-900);background:var(--accent-50);" onclick="window.orgOpenLinkFormModal()">🔗 Link p/ professores</button>
+          <button type="button" id="btnImportFichas" class="btn btn-sm btn-green" onclick="window.orgOpenImportFichasModal()">📥 Importar fichas</button>
+        </div>
         <button type="button" class="btn btn-sm" style="color:var(--accent-700);border-color:var(--accent-bd);" onclick="window.orgConfirmAllDemo()">Confirmar todas (demonstração)</button>
       </div>
 
@@ -566,6 +570,7 @@
           if (!Array.isArray(state.turmas)) state.turmas = clone(DEFAULT_TURMAS);
           if (!state.anosConfig || typeof state.anosConfig !== 'object') state.anosConfig = {};
           if (!state.turmasContatos || typeof state.turmasContatos !== 'object') state.turmasContatos = {};
+          if (typeof state.whatsappGestao !== 'string') state.whatsappGestao = '';
           if (!state.restoredArnayraV1) {
             const hasArnayra = state.professores.some(function (p) {
               return p.id === 'arnayra' || String(p.nome || '').toLowerCase().indexOf('arnayra') !== -1;
@@ -5292,6 +5297,387 @@
     renderAll();
     window.orgOpenAjusteEspecificoModal();
     showToast('Último ajuste específico desfeito: grade restaurada.', 'warn');
+  };
+
+
+  /* =========================================================================
+     FORMULÁRIO EXTERNO DOS PROFESSORES: LINK + IMPORTAÇÃO COM AUTORIZAÇÃO ADM
+     ========================================================================= */
+  const importQueue = [];
+  let linkFormProfSel = '__GERAL__';
+
+  function getFormBaseUrl() {
+    if (typeof window !== 'undefined' && window.location && window.location.href && window.location.href.indexOf('http') === 0) {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      if (base.slice(-1) === '/') return base + 'ficha-professor.html';
+      if (base.toLowerCase().slice(-5) === '.html') return base.replace(/[^/]+$/, 'ficha-professor.html');
+      return base + '/ficha-professor.html';
+    }
+    return 'https://andrelucasgoncalves-del.github.io/organizador-horarios-erefem/ficha-professor.html';
+  }
+
+  function buildTeacherFormUrl(profId) {
+    const params = [];
+    if (profId && profId !== '__GERAL__') params.push('prof=' + encodeURIComponent(profId));
+    params.push('ano=' + encodeURIComponent(getAnoLetivo()));
+    const gestaoDigits = normalizeWhatsappDigits(state.whatsappGestao || '');
+    if (gestaoDigits.length >= 12) params.push('gestao=' + encodeURIComponent(gestaoDigits));
+    return getFormBaseUrl() + '?' + params.join('&');
+  }
+
+  window.orgSetWhatsappGestao = function (val) {
+    state.whatsappGestao = String(val || '').trim();
+    saveState();
+    window.orgOpenLinkFormModal();
+  };
+
+  window.orgSetLinkFormProf = function (pid) {
+    linkFormProfSel = pid || '__GERAL__';
+    window.orgOpenLinkFormModal();
+  };
+
+  window.orgCopyFormLink = function () { const el = document.getElementById('formLinkInput'); if (el) window.orgCopyTextQuick(el.value, 'Link do formulário copiado!'); };
+
+  window.orgCopyTextQuick = function (txt, okMsg) {
+    if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(txt).then(function () {
+        showToast(okMsg || 'Copiado para a área de transferência!');
+      }).catch(function () {
+        showToast('Copiar manualmente o texto exibido no campo.', 'warn');
+      });
+    } else {
+      showToast('Copiar manualmente o texto exibido no campo.', 'warn');
+    }
+  };
+
+  window.orgOpenLinkFormModal = function () {
+    const ano = getAnoLetivo();
+    const profsOrd = state.professores.slice().sort(function (a, b) {
+      return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR', { sensitivity: 'base' });
+    });
+    const selProf = linkFormProfSel !== '__GERAL__' ? state.professores.find(function (p) { return p.id === linkFormProfSel; }) : null;
+    const url = buildTeacherFormUrl(selProf ? selProf.id : '__GERAL__');
+    const waMsg = selProf
+      ? ('Olá, Professor(a) ' + selProf.nome + '! Tudo bem?\n\nPor gentileza, preencher a sua ficha de disponibilidade e preferências para a montagem do horário do ano letivo ' + ano + ' da EREFEM Pedro Pires Ferreira no link abaixo:\n' + url + '\n\nAo concluir, enviar o arquivo ou código gerado de volta por aqui. Muito obrigado!')
+      : ('Olá, professores! Tudo bem?\n\nPor gentileza, preencher a sua ficha de disponibilidade e preferências para a montagem do horário do ano letivo ' + ano + ' da EREFEM Pedro Pires Ferreira no link abaixo:\n' + url + '\n\nCada docente escolhe seu nome, preenche e envia o retorno por aqui. Muito obrigado!');
+
+    const profDigits = selProf ? normalizeWhatsappDigits(selProf.whatsapp || '') : '';
+    const waDirectUrl = profDigits.length >= 12
+      ? ('https://wa.me/' + profDigits + '?text=' + encodeURIComponent(waMsg))
+      : ('https://wa.me/?text=' + encodeURIComponent(waMsg));
+
+    document.getElementById('cellModalTitle').textContent = 'LINK DO FORMULÁRIO PARA PROFESSORES';
+    document.getElementById('cellModalBody').innerHTML =
+      '<div style="font-size:12px;color:var(--muted);">Enviar o link abaixo para cada professor preencher suas particularidades no celular. O docente vê somente a própria ficha e devolve o arquivo ou código para sua autorização.</div>' +
+      '<div style="background:#f8faff;border:1px solid var(--accent-bd);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;">' +
+        '<div class="field"><label>WhatsApp da gestão (opcional — para o retorno cair direto na sua conversa)</label>' +
+          '<input type="text" placeholder="Ex.: (87) 99999-9999" value="' + esc(state.whatsappGestao || '') + '" onchange="window.orgSetWhatsappGestao(this.value)" />' +
+        '</div>' +
+        '<div class="field"><label>Tipo de link</label>' +
+          '<select onchange="window.orgSetLinkFormProf(this.value)">' +
+            '<option value="__GERAL__"' + (!selProf ? ' selected' : '') + '>Link geral — qualquer professor escolhe seu nome (ideal para grupo)</option>' +
+            profsOrd.map(function (p) {
+              return '<option value="' + esc(p.id) + '"' + (selProf && selProf.id === p.id ? ' selected' : '') + '>Link personalizado — ' + esc(p.nome) + (p.whatsapp ? ' (WhatsApp cadastrado)' : '') + '</option>';
+            }).join('') +
+          '</select>' +
+        '</div>' +
+        '<div class="field"><label>Link pronto para envio (Ano letivo ' + esc(ano) + ')</label>' +
+          '<input id="formLinkInput" type="text" readonly value="' + esc(url) + '" onclick="this.select()" style="background:#ffffff;font-weight:700;color:var(--blue-900);font-size:11.5px;" />' +
+        '</div>' +
+        '<div class="row" style="gap:7px;">' +
+          '<button type="button" class="btn btn-primary btn-sm" onclick="window.orgCopyFormLink()">Copiar link</button>' +
+          '<a href="' + esc(waDirectUrl) + '" target="_blank" rel="noopener" class="btn btn-wa btn-sm" style="text-decoration:none;">' + (selProf && profDigits.length >= 12 ? ('Enviar no WhatsApp de ' + esc(selProf.nome)) : 'Enviar pelo WhatsApp') + '</a>' +
+          '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;">Abrir prévia ↗</a>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById('cellModalFoot').innerHTML =
+      '<button type="button" class="btn btn-sm" onclick="window.orgCloseCellModal()">Fechar</button>';
+    document.getElementById('cellModal').classList.add('open');
+  };
+
+  function decodeBase64Utf8(b64) {
+    const clean = String(b64 || '').replace(/\s+/g, '');
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (typeof TextDecoder === 'function') return new TextDecoder('utf-8').decode(bytes);
+    return decodeURIComponent(escape(bin));
+  }
+
+  function normalizeImportedPayload(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    const rawProf = (obj.tipo === 'erefem_ficha_docente_v1' && obj.professor) ? obj.professor : (obj.nome && obj.disciplinaPrincipal ? obj : null);
+    if (!rawProf || !String(rawProf.nome || '').trim()) return null;
+
+    const discs = Array.isArray(rawProf.disciplinasLecionadas) && rawProf.disciplinasLecionadas.length
+      ? rawProf.disciplinasLecionadas.filter(Boolean)
+      : [rawProf.disciplinaPrincipal || 'Língua Portuguesa'];
+    const discPrinc = rawProf.disciplinaPrincipal || discs[0];
+    if (discs.indexOf(discPrinc) === -1) discs.unshift(discPrinc);
+
+    const ch = [150, 200, 350].indexOf(Number(rawProf.cargaHoraria)) !== -1 ? Number(rawProf.cargaHoraria) : 200;
+    const profClean = {
+      id: String(rawProf.id || '').trim() || ('prof_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+      nome: String(rawProf.nome || '').trim(),
+      disciplinaPrincipal: discPrinc,
+      disciplinasLecionadas: discs,
+      integral: Boolean(rawProf.integral),
+      cargaHoraria: ch,
+      aulasSemana: Math.max(1, Number(rawProf.aulasSemana) || (ch === 350 ? 44 : ch === 150 ? 18 : 26)),
+      aulasAtividade: ch === 350 ? 19 : ch === 150 ? 5 : 14,
+      apoio: Boolean(rawProf.apoio),
+      permiteAulaDiaAA: Boolean(rawProf.permiteAulaDiaAA),
+      jornadas: (rawProf.jornadas === '1' || rawProf.jornadas === '2' || rawProf.jornadas === 'ambas') ? rawProf.jornadas : 'ambas',
+      diasAtividade: Array.isArray(rawProf.diasAtividade) ? rawProf.diasAtividade.slice() : [],
+      diasPreferidos: Array.isArray(rawProf.diasPreferidos) ? rawProf.diasPreferidos.slice() : [],
+      turmasPreferidas: Array.isArray(rawProf.turmasPreferidas) ? rawProf.turmasPreferidas.slice() : [],
+      maxJanelas: Math.min(2, Math.max(0, Number(rawProf.maxJanelas) || 0)),
+      maxGeminadas: Math.min(3, Math.max(1, Number(rawProf.maxGeminadas) || 2)),
+      indispTurnos: (rawProf.indispTurnos && typeof rawProf.indispTurnos === 'object') ? clone(rawProf.indispTurnos) : {},
+      indispHorarios: (rawProf.indispHorarios && typeof rawProf.indispHorarios === 'object') ? clone(rawProf.indispHorarios) : {},
+      whatsapp: String(rawProf.whatsapp || '').trim(),
+      manterHorarioProxAno: Boolean(rawProf.manterHorarioProxAno),
+      mudancasProxAno: String(rawProf.mudancasProxAno || '').trim(),
+      observacoesEspeciais: String(rawProf.observacoesEspeciais || '').trim()
+    };
+
+    return {
+      enviadoEm: obj.enviadoEm || formatDateTimeBr(),
+      anoLetivo: obj.anoLetivo || getAnoLetivo(),
+      professor: profClean
+    };
+  }
+
+  function extractPayloadsFromText(rawText) {
+    const found = [];
+    const text = String(rawText || '').trim();
+    if (!text) return found;
+
+    // 1) Try direct JSON (single object or array of objects)
+    if (text[0] === '{' || text[0] === '[') {
+      try {
+        const parsed = JSON.parse(text);
+        const arr = Array.isArray(parsed) ? parsed : [parsed];
+        arr.forEach(function (it) {
+          const norm = normalizeImportedPayload(it);
+          if (norm) found.push(norm);
+        });
+        if (found.length) return found;
+      } catch (e) {}
+    }
+
+    // 2) Extract all EREFEM-FICHA:<base64> tokens from pasted WhatsApp messages
+    const re = /EREFEM-FICHA:([A-Za-z0-9+/=_-]+)/g;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      try {
+        const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+        const jsonStr = decodeBase64Utf8(b64);
+        const norm = normalizeImportedPayload(JSON.parse(jsonStr));
+        if (norm) found.push(norm);
+      } catch (e) {}
+    }
+    return found;
+  }
+
+  function findMatchingExistingProf(incoming) {
+    let target = state.professores.find(function (p) { return p.id === incoming.id; });
+    if (!target) {
+      const nm = normTxt(incoming.nome);
+      target = state.professores.find(function (p) { return normTxt(p.nome) === nm; });
+    }
+    return target || null;
+  }
+
+  function summarizeIncomingDiff(existing, inc) {
+    if (!existing) {
+      return ['Novo cadastro de professor(a)', inc.cargaHoraria + 'h (' + (inc.integral ? 'Integral' : 'Não integral') + ')', 'Disciplinas: ' + inc.disciplinasLecionadas.join(', ')];
+    }
+    const diffs = [];
+    if (existing.whatsapp !== inc.whatsapp && inc.whatsapp) diffs.push('WhatsApp: ' + inc.whatsapp);
+    if (Number(existing.cargaHoraria) !== Number(inc.cargaHoraria) || Boolean(existing.integral) !== Boolean(inc.integral)) {
+      diffs.push('Carga/Regime: ' + inc.cargaHoraria + 'h (' + (inc.integral ? 'Integral' : 'Não integral') + ')');
+    }
+    if (existing.disciplinasLecionadas.join(',') !== inc.disciplinasLecionadas.join(',')) {
+      diffs.push('Disciplinas: ' + inc.disciplinasLecionadas.join(', '));
+    }
+    if ((existing.diasAtividade || []).join(',') !== (inc.diasAtividade || []).join(',') || Boolean(existing.permiteAulaDiaAA) !== Boolean(inc.permiteAulaDiaAA)) {
+      diffs.push('AA: ' + ((inc.diasAtividade || []).join(', ') || 'nenhum') + (inc.permiteAulaDiaAA ? ' (permite aula)' : ' (bloqueado)'));
+    }
+    const indTCount = Object.keys(inc.indispTurnos || {}).filter(function (k) { return inc.indispTurnos[k]; }).length;
+    const indHCount = Object.keys(inc.indispHorarios || {}).filter(function (k) { return inc.indispHorarios[k]; }).length;
+    if (indTCount || indHCount) diffs.push('Indisponibilidades: ' + indTCount + ' turno(s), ' + indHCount + ' horário(s)');
+    if (inc.manterHorarioProxAno) diffs.push('Próx. ano: SIM — manter mesmo horário');
+    else if (inc.mudancasProxAno) diffs.push('Mudanças próx. ano: ' + inc.mudancasProxAno);
+    if (inc.observacoesEspeciais) diffs.push('Obs. especiais: ' + inc.observacoesEspeciais);
+    if (!diffs.length) diffs.push('Mesmos dados atuais — ficha revisada e confirmada pelo docente');
+    return diffs;
+  }
+
+  function enqueueImportedPayloads(list) {
+    let added = 0;
+    list.forEach(function (item) {
+      const idx = importQueue.findIndex(function (q) {
+        return q.professor.id === item.professor.id || normTxt(q.professor.nome) === normTxt(item.professor.nome);
+      });
+      if (idx !== -1) importQueue[idx] = item;
+      else importQueue.push(item);
+      added++;
+    });
+    return added;
+  }
+
+  window.orgHandleImportFiles = function (fileList) {
+    if (!fileList || !fileList.length) return;
+    const files = Array.from(fileList);
+    let done = 0;
+    let totalAdded = 0;
+
+    files.forEach(function (file) {
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const items = extractPayloadsFromText(ev.target ? ev.target.result : '');
+        totalAdded += enqueueImportedPayloads(items);
+        done++;
+        if (done === files.length) {
+          window.orgOpenImportFichasModal();
+          if (totalAdded > 0) showToast(totalAdded + ' ficha(s) carregada(s) para revisão e autorização do administrador.');
+          else showToast('Nenhuma ficha válida encontrada no(s) arquivo(s) selecionado(s).', 'err');
+        }
+      };
+      reader.onerror = function () {
+        done++;
+        if (done === files.length) window.orgOpenImportFichasModal();
+      };
+      reader.readAsText(file);
+    });
+  };
+
+  window.orgProcessImportPaste = function () {
+    const ta = document.getElementById('importPasteArea');
+    if (!ta) return;
+    const items = extractPayloadsFromText(ta.value);
+    if (!items.length) {
+      showToast('Nenhum código EREFEM-FICHA ou JSON válido encontrado no texto colado.', 'err');
+      return;
+    }
+    const added = enqueueImportedPayloads(items);
+    ta.value = '';
+    window.orgOpenImportFichasModal();
+    showToast(added + ' ficha(s) lida(s)! Revisar abaixo e autorizar para aplicar no app.');
+  };
+
+  function applyAuthorizedFicha(item) {
+    const inc = item.professor;
+    const existing = findMatchingExistingProf(inc);
+    if (existing) {
+      const keepWaCount = Number(existing.enviosWhatsappCount) || 0;
+      const keepLastWa = existing.ultimoEnvioWhatsapp || null;
+      const keepId = existing.id;
+      Object.assign(existing, clone(inc));
+      existing.id = keepId;
+      existing.enviosWhatsappCount = keepWaCount;
+      existing.ultimoEnvioWhatsapp = keepLastWa;
+      existing.confirmado = true;
+      ui.selectedProfId = keepId;
+    } else {
+      const novo = clone(inc);
+      novo.enviosWhatsappCount = 0;
+      novo.ultimoEnvioWhatsapp = null;
+      novo.confirmado = true;
+      state.professores.push(novo);
+      ui.selectedProfId = novo.id;
+    }
+  }
+
+  window.orgAuthorizeImportItem = function (idx) {
+    const item = importQueue[idx];
+    if (!item) return;
+    applyAuthorizedFicha(item);
+    importQueue.splice(idx, 1);
+    saveState();
+    renderAll();
+    window.orgOpenImportFichasModal();
+    showToast('Ficha de ' + item.professor.nome + ' autorizada e aplicada com sucesso!');
+  };
+
+  window.orgRejectImportItem = function (idx) {
+    const item = importQueue[idx];
+    if (!item) return;
+    importQueue.splice(idx, 1);
+    window.orgOpenImportFichasModal();
+    showToast('Envio de ' + item.professor.nome + ' descartado (não aplicado).', 'warn');
+  };
+
+  window.orgAuthorizeAllImports = function () {
+    if (!importQueue.length) return;
+    const cnt = importQueue.length;
+    importQueue.forEach(applyAuthorizedFicha);
+    importQueue.length = 0;
+    saveState();
+    renderAll();
+    window.orgCloseCellModal();
+    showToast(cnt + ' ficha(s) autorizada(s) e aplicada(s) no aplicativo!');
+  };
+
+  window.orgOpenImportFichasModal = function () {
+    let bodyHtml =
+      '<div style="font-size:12px;color:var(--muted);">Fazer upload dos arquivos <strong>.json</strong> enviados pelos professores (pode selecionar vários de uma vez) ou colar a mensagem/código recebida no WhatsApp. Nenhuma ficha é alterada sem sua autorização abaixo.</div>' +
+      '<div style="background:#f8faff;border:1px solid var(--accent-bd);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:9px;">' +
+        '<div class="field">' +
+          '<label>1. Upload de arquivo(s) de ficha (.json)</label>' +
+          '<input id="importFilesInput" type="file" accept=".json,.txt,application/json" multiple onchange="window.orgHandleImportFiles(this.files)" style="background:#ffffff;padding:7px;border:1px dashed var(--accent);border-radius:9px;" />' +
+        '</div>' +
+        '<div class="field">' +
+          '<label>2. Ou colar mensagem / código recebido pelo WhatsApp</label>' +
+          '<textarea id="importPasteArea" rows="3" placeholder="Colar aqui a mensagem do WhatsApp contendo EREFEM-FICHA:... ou JSON da ficha"></textarea>' +
+        '</div>' +
+        '<div class="row">' +
+          '<button type="button" class="btn btn-primary btn-sm" onclick="window.orgProcessImportPaste()">Ler texto colado</button>' +
+        '</div>' +
+      '</div>';
+
+    if (importQueue.length) {
+      bodyHtml +=
+        '<div class="impact-box">' +
+          '<div class="row-between">' +
+            '<strong style="font-size:12px;color:var(--blue-900);text-transform:uppercase;">AGUARDANDO AUTORIZAÇÃO DO ADMINISTRADOR (' + importQueue.length + ')</strong>' +
+            '<button type="button" class="btn btn-green btn-sm" onclick="window.orgAuthorizeAllImports()">✓ Autorizar todas (' + importQueue.length + ')</button>' +
+          '</div>' +
+          '<div class="issue-list">' +
+            importQueue.map(function (it, idx) {
+              const ex = findMatchingExistingProf(it.professor);
+              const diffs = summarizeIncomingDiff(ex, it.professor);
+              return (
+                '<div class="issue-item" style="background:#ffffff;border-color:var(--border);">' +
+                  '<div class="row-between">' +
+                    '<div><strong style="font-size:12.5px;color:var(--blue-900);">' + esc(it.professor.nome) + '</strong> ' +
+                      (ex ? '<span class="badge badge-blue">Atualização</span>' : '<span class="badge badge-terra">Novo professor</span>') +
+                    '</div>' +
+                    '<span style="font-size:10.5px;color:var(--muted);">Ano ' + esc(it.anoLetivo) + ' • ' + esc(it.enviadoEm) + '</span>' +
+                  '</div>' +
+                  '<div style="font-size:11px;color:var(--ink);line-height:1.4;">' +
+                    diffs.map(function (d) { return '• ' + esc(d); }).join('<br />') +
+                  '</div>' +
+                  '<div class="row" style="gap:6px;">' +
+                    '<button type="button" class="btn btn-green btn-sm" onclick="window.orgAuthorizeImportItem(' + idx + ')">✓ Autorizar e aplicar</button>' +
+                    '<button type="button" class="btn btn-sm" style="color:var(--danger-700);" onclick="window.orgRejectImportItem(' + idx + ')">✕ Recusar</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+        '</div>';
+    } else {
+      bodyHtml += '<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:6px;">Nenhuma ficha na fila de autorização no momento.</div>';
+    }
+
+    document.getElementById('cellModalTitle').textContent = 'IMPORTAR E AUTORIZAR FICHAS';
+    document.getElementById('cellModalBody').innerHTML = bodyHtml;
+    document.getElementById('cellModalFoot').innerHTML =
+      '<button type="button" class="btn btn-sm" onclick="window.orgCloseCellModal()">Fechar</button>';
+    document.getElementById('cellModal').classList.add('open');
   };
 
   window.orgSetStep = function (step) {
