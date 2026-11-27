@@ -2936,14 +2936,24 @@
      100% OFFLINE E COMPATÍVEL COM iPAD / SAFARI / ANDROID / DESKTOP
      ========================================================================= */
   let cachedHeaderImgPromise = null;
+  let cachedHeaderImg = null;
+  let cachedHeaderLoaded = false;
   let lastGeneratedFile = null;
 
   function loadHeaderImageOnce() {
     if (cachedHeaderImgPromise) return cachedHeaderImgPromise;
     cachedHeaderImgPromise = new Promise(function (resolve) {
       const img = new Image();
-      img.onload = function () { resolve(img); };
-      img.onerror = function () { resolve(null); };
+      img.onload = function () {
+        cachedHeaderImg = img;
+        cachedHeaderLoaded = true;
+        resolve(img);
+      };
+      img.onerror = function () {
+        cachedHeaderImg = null;
+        cachedHeaderLoaded = true;
+        resolve(null);
+      };
       img.src = HEADER_DATA_URI;
     });
     return cachedHeaderImgPromise;
@@ -3018,27 +3028,27 @@
       const pw = pg.pageWpt.toFixed(2);
       const ph = pg.pageHpt.toFixed(2);
 
-      // Image XObject
+      // Image XObject (DCTDecode raw JPEG)
       offsets.push(bytePos);
       pushStr(
         imgId + ' 0 obj\n' +
-        '<< /Type /XObject /Subtype /Image /Width ' + pg.width + ' /Height ' + pg.height +
+        '<< /Type /XObject /Subtype /Image /Name /Im0 /Width ' + pg.width + ' /Height ' + pg.height +
         ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpgBytes.length + ' >>\nstream\n'
       );
       pushBytes(jpgBytes);
       pushStr('\nendstream\nendobj\n');
 
-      // Content stream (draw image stretched cleanly to exact A4 MediaBox)
-      const streamStr = 'q\n' + pw + ' 0 0 ' + ph + ' 0 0 cm\n/Im0 Do\nQ\n';
+      // Content stream (exact /Length + dedicated EOL before endstream)
+      const streamStr = 'q\n' + pw + ' 0 0 ' + ph + ' 0 0 cm\n/Im0 Do\nQ';
       offsets.push(bytePos);
-      pushStr(contId + ' 0 obj\n<< /Length ' + streamStr.length + ' >>\nstream\n' + streamStr + 'endstream\nendobj\n');
+      pushStr(contId + ' 0 obj\n<< /Length ' + streamStr.length + ' >>\nstream\n' + streamStr + '\nendstream\nendobj\n');
 
-      // Page object
+      // Page object with explicit /CropBox and /ProcSet for Apple PDFKit / QuickLook / Safari
       offsets.push(bytePos);
       pushStr(
         pageId + ' 0 obj\n' +
-        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + ']' +
-        ' /Resources << /XObject << /Im0 ' + imgId + ' 0 R >> >>' +
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /CropBox [0 0 ' + pw + ' ' + ph + ']' +
+        ' /Resources << /ProcSet [/PDF /ImageC] /XObject << /Im0 ' + imgId + ' 0 R >> >>' +
         ' /Contents ' + contId + ' 0 R >>\nendobj\n'
       );
     });
@@ -3046,9 +3056,9 @@
     const xrefPos = bytePos;
     const totalObjs = offsets.length;
     pushStr('xref\n0 ' + totalObjs + '\n');
-    pushStr('0000000000 65535 f \n');
+    pushStr('0000000000 65535 f\r\n');
     for (let i = 1; i < totalObjs; i++) {
-      pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+      pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n\r\n');
     }
     pushStr('trailer\n<< /Size ' + totalObjs + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
 
@@ -3197,8 +3207,11 @@
     const dtw = ctx.measureText(dtTxt).width;
     ctx.fillText(dtTxt, W - pad - dtw, fy);
 
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.90);
+    canvas.width = 0;
+    canvas.height = 0;
     return {
-      dataUrl: canvas.toDataURL('image/jpeg', 0.92),
+      dataUrl: dataUrl,
       width: W,
       height: H,
       pageWpt: 841.89,
@@ -3363,7 +3376,9 @@
     const dw = ctx.measureText(dateStr).width;
     ctx.fillText(dateStr, W - pad - dw, fy);
 
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.93);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    canvas.width = 0;
+    canvas.height = 0;
     const jpgBytes = dataUrlToUint8Array(dataUrl);
     const blob = new Blob([jpgBytes], { type: 'image/jpeg' });
     const filename = 'horario_' + slugifyFilename(prof.nome) + '_' + ano + '.jpg';
@@ -3405,16 +3420,17 @@
   }
 
   function openGeneratedFileModal(fileInfo) {
-    if (lastGeneratedFile && lastGeneratedFile.url && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function' && lastGeneratedFile.url.indexOf('blob:') === 0) {
-      try { URL.revokeObjectURL(lastGeneratedFile.url); } catch (e) {}
-    }
     lastGeneratedFile = fileInfo;
+    lastGeneratedFile.previewIdx = 0;
 
     const isPdf = fileInfo.mime === 'application/pdf';
     const sizeTxt = formatFileSize(fileInfo.blob ? fileInfo.blob.size : 0);
     const metaTxt = isPdf
       ? (fileInfo.pageCount + (fileInfo.pageCount === 1 ? ' página A4 real' : ' páginas A4 reais') + (sizeTxt ? ' • ' + sizeTxt : ''))
       : ('Imagem JPG em alta resolução' + (sizeTxt ? ' • ' + sizeTxt : ''));
+    const allPreviews = (fileInfo.previewUrls && fileInfo.previewUrls.length)
+      ? fileInfo.previewUrls
+      : (fileInfo.previewDataUrl ? [fileInfo.previewDataUrl] : []);
 
     document.getElementById('cellModalTitle').textContent = (isPdf ? 'PDF REAL GERADO — ' : 'IMAGEM JPG GERADA — ') + fileInfo.title.toUpperCase();
     document.getElementById('cellModalBody').innerHTML =
@@ -3422,20 +3438,29 @@
         '<div style="font-weight:800;color:var(--blue-900);font-size:12.5px;">' + esc(fileInfo.filename) + '</div>' +
         '<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">' + esc(metaTxt) + '</div>' +
       '</div>' +
-      (fileInfo.previewDataUrl
+      (allPreviews.length
         ? '<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#f8fafe;text-align:center;">' +
-            '<img src="' + fileInfo.previewDataUrl + '" alt="Prévia da página 1" style="display:block;width:100%;max-height:290px;object-fit:contain;margin:0 auto;" />' +
-            (isPdf && fileInfo.pageCount > 1 ? '<div style="font-size:10.5px;color:var(--muted);padding:4px 8px;border-top:1px solid var(--border);">Prévia da página 1 de ' + fileInfo.pageCount + ' • Abra ou baixe o PDF para ver todas as ' + fileInfo.pageCount + ' páginas.</div>' : '') +
+            '<img id="genPreviewImg" src="' + allPreviews[0] + '" alt="Prévia da página 1" style="display:block;width:100%;max-height:310px;object-fit:contain;margin:0 auto;" />' +
+            (allPreviews.length > 1
+              ? '<div class="row-between" style="padding:6px 10px;border-top:1px solid var(--border);background:#ffffff;">' +
+                  '<button type="button" class="btn btn-sm" onclick="window.orgNavPreview(-1)">◀ Anterior</button>' +
+                  '<span id="genPreviewCounter" style="font-size:11px;font-weight:700;color:var(--blue-900);">Página 1 de ' + allPreviews.length + '</span>' +
+                  '<button type="button" class="btn btn-sm" onclick="window.orgNavPreview(1)">Próxima ▶</button>' +
+                '</div>'
+              : '') +
           '</div>'
         : '') +
       '<div class="row" style="gap:7px;">' +
-        '<a href="' + esc(fileInfo.url) + '" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration:none;">' + (isPdf ? 'Abrir PDF (' + fileInfo.pageCount + ' pág.)' : 'Abrir imagem JPG') + '</a>' +
+        '<button type="button" class="btn btn-primary" onclick="window.orgOpenLastFile()">' + (isPdf ? 'Abrir PDF (' + fileInfo.pageCount + ' pág.)' : 'Abrir imagem JPG') + '</button>' +
         '<a href="' + esc(fileInfo.url) + '" download="' + esc(fileInfo.filename) + '" class="btn" style="text-decoration:none;">Baixar arquivo</a>' +
         '<button type="button" class="btn btn-wa" onclick="window.orgShareLastFile()">Compartilhar</button>' +
       '</div>' +
+      (isPdf
+        ? '<div style="font-size:11px;color:var(--muted);">No iPhone/iPad, tocar em <strong>Abrir PDF</strong>, <strong>Baixar arquivo</strong> ou <strong>Compartilhar</strong> para salvar em Arquivos ou enviar pelo WhatsApp.</div>'
+        : '') +
       (fileInfo.waUrl
         ? '<div style="border-top:1px solid var(--border);padding-top:8px;" class="row-between">' +
-            '<span style="font-size:11px;color:var(--muted);">No celular/iPad, toque em <strong>Compartilhar</strong> para enviar a imagem + texto direto ao WhatsApp.</span>' +
+            '<span style="font-size:11px;color:var(--muted);">No celular/iPad, tocar em <strong>Compartilhar</strong> para enviar a imagem + texto direto ao WhatsApp.</span>' +
             '<a href="' + esc(fileInfo.waUrl) + '" target="_blank" rel="noopener" class="btn btn-sm btn-wa" style="text-decoration:none;">Abrir conversa WhatsApp →</a>' +
           '</div>'
         : '');
@@ -3445,6 +3470,36 @@
 
     document.getElementById('cellModal').classList.add('open');
   }
+
+  window.orgNavPreview = function (delta) {
+    if (!lastGeneratedFile || !lastGeneratedFile.previewUrls || lastGeneratedFile.previewUrls.length < 2) return;
+    const total = lastGeneratedFile.previewUrls.length;
+    lastGeneratedFile.previewIdx = (lastGeneratedFile.previewIdx + delta + total) % total;
+    const img = document.getElementById('genPreviewImg');
+    const cnt = document.getElementById('genPreviewCounter');
+    if (img) img.src = lastGeneratedFile.previewUrls[lastGeneratedFile.previewIdx];
+    if (cnt) cnt.textContent = 'Página ' + (lastGeneratedFile.previewIdx + 1) + ' de ' + total;
+  };
+
+  window.orgOpenLastFile = function () {
+    if (!lastGeneratedFile || !lastGeneratedFile.url) return;
+    const f = lastGeneratedFile;
+    // IMPORTANT: Never pass rel="noopener" or 'noopener' when opening a blob: URL,
+    // because Safari (iOS/iPadOS/macOS) opens a blank page when noopener isolates the blob context!
+    const win = (typeof window.open === 'function') ? window.open(f.url, '_blank') : null;
+    if (!win) {
+      const a = document.createElement('a');
+      a.href = f.url;
+      a.target = '_blank';
+      if (document.body && typeof document.body.appendChild === 'function') {
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } else {
+        a.click();
+      }
+    }
+  };
 
   window.orgShareLastFile = function () {
     if (!lastGeneratedFile || !lastGeneratedFile.blob) return;
@@ -3472,7 +3527,7 @@
     const ano = new Date().getFullYear();
     showToast('Gerando arquivo PDF oficial...');
 
-    loadHeaderImageOnce().then(function (headerImg) {
+    function generateNow(headerImg) {
       let pages = [];
       let filename = 'grade_erefem_' + ano + '.pdf';
       let title = 'Grade Escolar';
@@ -3499,8 +3554,6 @@
         ? URL.createObjectURL(pdfBlob)
         : '';
 
-      if (blobUrl) triggerFileDownload(blobUrl, filename);
-
       openGeneratedFileModal({
         blob: pdfBlob,
         url: blobUrl,
@@ -3508,10 +3561,17 @@
         mime: 'application/pdf',
         pageCount: pages.length,
         title: title,
-        previewDataUrl: pages[0] ? pages[0].dataUrl : ''
+        previewDataUrl: pages[0] ? pages[0].dataUrl : '',
+        previewUrls: pages.map(function (pg) { return pg.dataUrl; })
       });
       showToast('PDF real gerado com ' + pages.length + (pages.length === 1 ? ' página!' : ' páginas!'));
-    });
+    }
+
+    if (cachedHeaderLoaded) {
+      generateNow(cachedHeaderImg);
+    } else {
+      loadHeaderImageOnce().then(generateNow);
+    }
   };
 
   window.orgSetStep = function (step) {
@@ -3882,6 +3942,7 @@
 
   loadState();
   renderAll();
+  loadHeaderImageOnce();
 })();
 </script>
 </body>
