@@ -115,6 +115,10 @@
     .ano-bar { background: #f8faff; border: 1px solid var(--accent-bd); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
     .ano-bar .field { min-width: 0; }
     .ano-bar input[type="number"] { font-weight: 800; color: var(--blue-900); font-size: 14px; }
+    .field textarea { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); background: #ffffff; color: var(--ink); font-size: 12.5px; line-height: 1.4; resize: vertical; font-family: inherit; }
+    .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12); }
+    .sugg-chip { border: 1px dashed var(--accent-bd); background: #ffffff; color: var(--blue-900); border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: left; }
+    .sugg-chip:hover { background: var(--accent-50); border-color: var(--accent); }
 
     .card {
       background: var(--card);
@@ -557,6 +561,9 @@
             if (typeof p.whatsapp !== 'string') p.whatsapp = '';
             if (typeof p.enviosWhatsappCount !== 'number') p.enviosWhatsappCount = 0;
             if (!('ultimoEnvioWhatsapp' in p)) p.ultimoEnvioWhatsapp = null;
+            if (typeof p.manterHorarioProxAno !== 'boolean') p.manterHorarioProxAno = false;
+            if (typeof p.mudancasProxAno !== 'string') p.mudancasProxAno = '';
+            if (typeof p.observacoesEspeciais !== 'string') p.observacoesEspeciais = '';
           });
           syncTurmasSelection();
           if (!state.professores.some(function (p) { return p.id === ui.selectedProfId; })) {
@@ -657,6 +664,254 @@
     return Array.isArray(p.diasAtividade) && p.diasAtividade.indexOf(diaId) !== -1;
   }
 
+
+  const OBS_SUGESTOES = [
+    'Não pode na 1ª jornada da segunda-feira',
+    'Não pode na 2ª jornada da sexta-feira',
+    'Só pode na segunda-feira na 1ª jornada após as 10:00',
+    'Não pode na 1ª aula de nenhum dia',
+    'Não pode na 7ª aula da 2ª jornada',
+    'Preferência por aulas na 1ª jornada (manhã)'
+  ];
+
+  const obsParseCache = {};
+  function normTxt(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  function timeToMin(hhmm) {
+    const p = String(hhmm || '00:00').split(':');
+    return parseInt(p[0], 10) * 60 + parseInt(p[1] || '0', 10);
+  }
+
+  function parseObservacoesEspeciais(prof) {
+    const raw = (prof && typeof prof.observacoesEspeciais === 'string') ? prof.observacoesEspeciais.trim() : '';
+    if (!raw) return { blocked: {}, prefJornada: null, tags: [] };
+    if (obsParseCache[raw]) return obsParseCache[raw];
+
+    const blocked = {};
+    let prefJornada = null;
+    const tags = [];
+    const seenTags = {};
+    function addTag(t) { if (!seenTags[t]) { seenTags[t] = true; tags.push(t); } }
+
+    const clauses = raw
+      .replace(/,\s*(?=(?:nao pode|não pode|so pode|só pode|indispon|somente|apenas|prefer|evitar))/gi, '\n')
+      .split(/[\n;\.]+/)
+      .map(function (c) { return c.trim(); })
+      .filter(Boolean);
+
+    clauses.forEach(function (clause) {
+      const n = normTxt(clause);
+
+      if (/\b(prefer|gostaria)\b/.test(n) && !/\b(nao pode|indispon|bloque|so pode|somente|apenas)\b/.test(n)) {
+        if (/(1a jornada|primeira jornada|manha|fundamental)/.test(n)) {
+          prefJornada = 1;
+          addTag('Preferência: 1ª jornada (manhã)');
+        } else if (/(2a jornada|segunda jornada|tarde|noite|medio)/.test(n)) {
+          prefJornada = 2;
+          addTag('Preferência: 2ª jornada (tarde/noite)');
+        }
+        return;
+      }
+
+      const isOnly = /\b(so pode|somente|apenas|caso seja)\b/.test(n);
+      const isNot = /\b(nao pode|nao consegue|indisponivel|indisponibilidade|bloqueado|evitar|sem aula)\b/.test(n);
+      if (!isOnly && !isNot) return;
+
+      const nForDays = n.replace(/\bsegunda\s+jornada\b/g, 'j2_placeholder').replace(/\bprimeira\s+jornada\b/g, 'j1_placeholder');
+      const diasFound = [];
+      if (/\b(segunda|seg)\b/.test(nForDays)) diasFound.push('seg');
+      if (/\b(terca|ter)\b/.test(nForDays)) diasFound.push('ter');
+      if (/\b(quarta|qua)\b/.test(nForDays)) diasFound.push('qua');
+      if (/\b(quinta|qui)\b/.test(nForDays)) diasFound.push('qui');
+      if (/\b(sexta|sex)\b/.test(nForDays)) diasFound.push('sex');
+      const targetDias = diasFound.length ? diasFound : DIAS.map(function (d) { return d.id; });
+      const diasLbl = diasFound.length
+        ? diasFound.map(function (id) { return (DIAS.find(function (d) { return d.id === id; }) || { curto: id }).curto; }).join('/')
+        : 'Todos os dias';
+
+      const hasJ1Explicit = /\b(1a\s*jornada|primeira\s*jornada|j1|fundamental)\b/.test(n);
+      const hasJ1Manha = /\bmanha\b/.test(n) && !/\b(?:apos|depois|a partir|antes|ate)\s+(?:d?as?\s+)?\d{1,2}(?:[:h]\d{2})?\s*(?:h|horas?)?\s*da\s+manha\b/.test(n);
+      const hasJ2 = /\b(2a\s*jornada|segunda\s*jornada|j2|medio|tarde|noite)\b/.test(n);
+      const jList = [];
+      if (hasJ1Explicit || hasJ1Manha) jList.push(1);
+      if (hasJ2) jList.push(2);
+      const targetJs = jList.length ? jList : [1, 2];
+
+      function markSlot(diaId, sIdx) {
+        blocked[diaId + '_' + sIdx] = 'Observação especial: ' + clause;
+      }
+
+      const mAfter = n.match(/\b(?:apos|depois|a partir)\s+(?:d?as?\s+)?(\d{1,2})(?:[:h](\d{2}))?\s*(?:h|horas?)?\s*(?:da\s+(manha|tarde|noite))?/);
+      const mBefore = n.match(/\b(?:antes|ate)\s+(?:d?as?\s+)?(\d{1,2})(?:[:h](\d{2}))?\s*(?:h|horas?)?\s*(?:da\s+(manha|tarde|noite))?/);
+
+      function parseHm(m) {
+        let hh = parseInt(m[1], 10);
+        const mm = m[2] ? parseInt(m[2], 10) : 0;
+        const per = m[3] || '';
+        if ((per === 'tarde' || per === 'noite') && hh < 12) hh += 12;
+        return hh * 60 + mm;
+      }
+      function fmtMin(mins) {
+        return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+      }
+
+      if (mAfter || mBefore) {
+        if (mAfter) {
+          const limMin = parseHm(mAfter);
+          let cnt = 0;
+          targetDias.forEach(function (dId) {
+            SLOTS.forEach(function (sl) {
+              if (targetJs.indexOf(sl.jornada) === -1) return;
+              const sMin = timeToMin(sl.inicio);
+              if (isOnly ? (sMin < limMin) : (sMin >= limMin)) {
+                markSlot(dId, sl.idx);
+                cnt++;
+              }
+            });
+          });
+          if (cnt > 0) {
+            const jTxt = targetJs.length === 1 ? (' (' + targetJs[0] + 'ªJ)') : '';
+            addTag(diasLbl + jTxt + ' • ' + (isOnly ? ('bloqueado antes das ' + fmtMin(limMin)) : ('bloqueado após ' + fmtMin(limMin))));
+          }
+        }
+        if (mBefore) {
+          const limMin = parseHm(mBefore);
+          let cnt = 0;
+          targetDias.forEach(function (dId) {
+            SLOTS.forEach(function (sl) {
+              if (targetJs.indexOf(sl.jornada) === -1) return;
+              const sMin = timeToMin(sl.inicio);
+              const eMin = timeToMin(sl.fim);
+              if (isOnly ? (eMin > limMin) : (sMin < limMin)) {
+                markSlot(dId, sl.idx);
+                cnt++;
+              }
+            });
+          });
+          if (cnt > 0) {
+            const jTxt = targetJs.length === 1 ? (' (' + targetJs[0] + 'ªJ)') : '';
+            addTag(diasLbl + jTxt + ' • ' + (isOnly ? ('bloqueado após ' + fmtMin(limMin)) : ('bloqueado antes das ' + fmtMin(limMin))));
+          }
+        }
+        return;
+      }
+
+      const aulaNums = [];
+      if (/\b(primeira|1a|1o)\s*aula/.test(n)) aulaNums.push(1);
+      if (/\b(segunda|2a|2o)\s*aula/.test(n)) aulaNums.push(2);
+      if (/\b(terceira|3a|3o)\s*aula/.test(n)) aulaNums.push(3);
+      if (/\b(quarta|4a|4o)\s*aula/.test(n)) aulaNums.push(4);
+      if (/\b(quinta|5a|5o)\s*aula/.test(n)) aulaNums.push(5);
+      if (/\b(sexta|6a|6o)\s*aula/.test(n)) aulaNums.push(6);
+      if (/\b(setima|ultima|7a|7o)\s*aula/.test(n)) aulaNums.push(7);
+      const multiAula = n.match(/(\d)a?\s*(?:e|,)\s*(\d)a?\s*aulas?/);
+      if (multiAula) {
+        const a1 = parseInt(multiAula[1], 10), a2 = parseInt(multiAula[2], 10);
+        if (a1 >= 1 && a1 <= 7 && aulaNums.indexOf(a1) === -1) aulaNums.push(a1);
+        if (a2 >= 1 && a2 <= 7 && aulaNums.indexOf(a2) === -1) aulaNums.push(a2);
+      }
+
+      if (aulaNums.length) {
+        targetDias.forEach(function (dId) {
+          targetJs.forEach(function (j) {
+            for (let k = 1; k <= 7; k++) {
+              const sIdx = (j === 1 ? 0 : 7) + (k - 1);
+              const inList = aulaNums.indexOf(k) !== -1;
+              if (isOnly ? !inList : inList) markSlot(dId, sIdx);
+            }
+          });
+        });
+        const jTxt = targetJs.length === 1 ? (' (' + targetJs[0] + 'ªJ)') : '';
+        addTag(diasLbl + jTxt + ' • ' + (isOnly ? 'somente ' : 'bloqueada ') + aulaNums.map(function (x) { return x + 'ª'; }).join('/') + ' aula');
+        return;
+      }
+
+      if (isOnly && targetJs.length === 1) {
+        const otherJ = targetJs[0] === 1 ? 2 : 1;
+        targetDias.forEach(function (dId) {
+          SLOTS.forEach(function (sl) { if (sl.jornada === otherJ) markSlot(dId, sl.idx); });
+        });
+        addTag(diasLbl + ' • bloqueada ' + otherJ + 'ª jornada');
+      } else if (isOnly && diasFound.length && targetJs.length === 2) {
+        DIAS.forEach(function (d) {
+          if (diasFound.indexOf(d.id) === -1) {
+            SLOTS.forEach(function (sl) { markSlot(d.id, sl.idx); });
+          }
+        });
+        addTag('Somente ' + diasLbl);
+      } else if (isNot) {
+        targetDias.forEach(function (dId) {
+          SLOTS.forEach(function (sl) {
+            if (targetJs.indexOf(sl.jornada) !== -1) markSlot(dId, sl.idx);
+          });
+        });
+        const jTxt = targetJs.length === 1 ? (targetJs[0] + 'ª jornada bloqueada') : 'dia inteiro bloqueado';
+        addTag(diasLbl + ' • ' + jTxt);
+      }
+    });
+
+    const res = { blocked: blocked, prefJornada: prefJornada, tags: tags };
+    obsParseCache[raw] = res;
+    return res;
+  }
+
+  function buildLockedGradeFromPrevYear(targetAno) {
+    const prevAno = String(Number(targetAno) - 1);
+    const prevCfg = state && state.anosConfig && state.anosConfig[prevAno];
+    if (!prevCfg || !prevCfg.grade || !Object.keys(prevCfg.grade).length) return { grade: {}, count: 0, profCount: 0 };
+
+    const lockedProfs = state.professores.filter(function (p) { return Boolean(p.manterHorarioProxAno); });
+    if (!lockedProfs.length) return { grade: {}, count: 0, profCount: 0 };
+
+    const lockedProfMap = {};
+    lockedProfs.forEach(function (p) { lockedProfMap[p.id] = p; });
+    const prevTurmas = Array.isArray(prevCfg.turmas) && prevCfg.turmas.length ? prevCfg.turmas : DEFAULT_TURMAS;
+
+    const out = {};
+    let count = 0;
+    const usedProfs = {};
+
+    Object.keys(prevCfg.grade).forEach(function (key) {
+      const e = prevCfg.grade[key];
+      if (!e || !e.profId || !lockedProfMap[e.profId]) return;
+      const prof = lockedProfMap[e.profId];
+      const u2 = key.lastIndexOf('_');
+      const u1 = key.lastIndexOf('_', u2 - 1);
+      const slotIdx = Number(key.slice(u2 + 1));
+      const diaId = key.slice(u1 + 1, u2);
+      const prevTurmaId = key.slice(0, u1);
+      const prevT = prevTurmas.find(function (t) { return t.id === prevTurmaId; });
+
+      let curT = TURMAS.find(function (t) { return t.id === prevTurmaId; });
+      if (!curT && prevT) {
+        const pn = normTxt(prevT.nome);
+        curT = TURMAS.find(function (t) { return t.jornada === prevT.jornada && normTxt(t.nome) === pn; });
+      }
+      if (!curT) return;
+      const sl = SLOTS[slotIdx];
+      if (!sl || sl.jornada !== curT.jornada) return;
+
+      const mat = getMatrizTurma(curT);
+      if (!mat[e.disciplina]) return;
+      const curCounts = countTurmaDisciplinas(curT.id, out);
+      if ((curCounts[e.disciplina] || 0) >= mat[e.disciplina]) return;
+
+      if (isProfUnavailableAt(prof, diaId, slotIdx)) return;
+      const newKey = curT.id + '_' + diaId + '_' + slotIdx;
+      if (out[newKey]) return;
+      if (hasProfSlotAt(out, prof.id, diaId, slotIdx)) return;
+      if (calcProfMetrics(prof, out).total + 1 > getProfHardMax(prof)) return;
+      if (countProfInTurmaDay(out, curT.id, diaId, prof.id) >= 3) return;
+
+      out[newKey] = { disciplina: e.disciplina, profId: prof.id, locked: true };
+      count++;
+      usedProfs[prof.id] = true;
+    });
+
+    return { grade: out, count: count, profCount: Object.keys(usedProfs).length };
+  }
+
   function getProfUnavailReason(p, diaId, slotIdx) {
     if (!p) return null;
     const j = slotIdx < 7 ? 1 : 2;
@@ -664,6 +919,8 @@
     if (isBlockedByAADay(p, diaId)) return 'Dia de aula atividade bloqueado na ficha';
     if (p.indispTurnos && p.indispTurnos[diaId + '_' + j]) return 'Turno marcado como indisponível';
     if (p.indispHorarios && p.indispHorarios[diaId + '_' + slotIdx]) return 'Horário específico bloqueado na ficha';
+    const obsRes = parseObservacoesEspeciais(p);
+    if (obsRes.blocked[diaId + '_' + slotIdx]) return obsRes.blocked[diaId + '_' + slotIdx];
     return null;
   }
 
@@ -1084,6 +1341,50 @@
             : '') +
         '</div>' +
 
+        '<div class="sub-box">' +
+          '<div class="field">' +
+            '<label>Professor deseja manter o mesmo horário do ano corrente no próximo ano letivo?</label>' +
+            '<select onchange="window.orgPatchProf(\'manterHorarioProxAno\',this.value===\'1\')">' +
+              '<option value="0"' + (!p.manterHorarioProxAno ? ' selected' : '') + '>Não — indicar mudanças para o próximo ano</option>' +
+              '<option value="1"' + (p.manterHorarioProxAno ? ' selected' : '') + '>Sim — manter o mesmo horário e disciplinas no próximo ano</option>' +
+            '</select>' +
+          '</div>' +
+          (p.manterHorarioProxAno
+            ? '<div style="margin-top:6px;font-size:11px;color:var(--accent-700);background:var(--accent-50);border:1px solid var(--accent-bd);border-radius:8px;padding:6px 8px;">🔒 Manter automaticamente os horários e disciplinas atuais deste professor pré-preenchidos na grade do próximo ano letivo.</div>'
+            : '<div class="field" style="margin-top:7px;"><label>Indicar mudanças a serem feitas no próximo ano letivo</label>' +
+                '<textarea rows="2" placeholder="Ex.: Alterar dia de aula atividade, reduzir turmas no Ensino Médio, priorizar 6º e 7º ano..." onchange="window.orgPatchProf(\'mudancasProxAno\',this.value)">' + esc(p.mudancasProxAno || '') + '</textarea>' +
+              '</div>') +
+        '</div>' +
+
+        (function () {
+          const obsInfo = parseObservacoesEspeciais(p);
+          return (
+            '<div class="sub-box">' +
+              '<div class="field">' +
+                '<label>Observações especiais (necessidades para montagem da grade)</label>' +
+                '<textarea id="fObsEspeciais" rows="3" placeholder="Digitar restrições ou pedidos especiais do professor (uma por linha). Ex.: Não pode na 1ª jornada da segunda-feira..." onchange="window.orgPatchProf(\'observacoesEspeciais\',this.value)">' + esc(p.observacoesEspeciais || '') + '</textarea>' +
+              '</div>' +
+              (obsInfo.tags.length
+                ? '<div style="margin-top:6px;"><div style="font-size:10px;font-weight:800;color:var(--terra-700);text-transform:uppercase;margin-bottom:4px;">Restrições reconhecidas automaticamente na montagem:</div>' +
+                    '<div class="row" style="gap:4px;">' +
+                      obsInfo.tags.map(function (tg) {
+                        return '<span class="badge badge-terra">🔒 ' + esc(tg) + '</span>';
+                      }).join('') +
+                    '</div>' +
+                  '</div>'
+                : '') +
+              '<div style="margin-top:7px;">' +
+                '<div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Sugestões de preenchimento (clicar para inserir):</div>' +
+                '<div class="row" style="gap:5px;">' +
+                  OBS_SUGESTOES.map(function (sg, idx) {
+                    return '<button type="button" class="sugg-chip" onclick="window.orgAddObsSugestao(' + idx + ')">+ ' + esc(sg) + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        })() +
+
         '<div class="row-between" style="padding-top:4px;">' +
           '<button type="button" class="btn btn-sm" style="color:var(--danger-700);border-color:var(--danger-bd);" onclick="window.orgRemoveProf(\'' + p.id + '\')">Remover</button>' +
           '<button type="button" class="btn btn-primary" onclick="window.orgConfirmProf(\'' + p.id + '\')">' + (done ? 'Atualizar e avançar →' : 'Confirmar ficha e avançar →') + '</button>' +
@@ -1242,6 +1543,7 @@
           rowsHtml += '<div class="g-disc">' + esc(entry.disciplina) + '</div>';
           rowsHtml += '<div class="g-prof' + (prof && prof.apoio ? ' apoio-prof' : '') + '">' + esc(prof ? prof.nome : entry.profId) + '</div>';
           if (simBlock) rowsHtml += '<div style="font-size:9.5px;font-weight:700;color:var(--muted);margin-top:2px;" title="Disciplinas similares geminadas do mesmo professor (organização interna permitida, máx. 3 aulas/dia)">↔ Bloco afim</div>';
+          if (entry.locked) rowsHtml += '<div style="font-size:9.5px;font-weight:700;color:#0f766e;margin-top:2px;" title="Horário mantido do ano letivo anterior conforme ficha do professor">🔒 Mantido</div>';
           if (conf) rowsHtml += '<div style="font-size:9.5px;font-weight:800;color:var(--danger-700);margin-top:2px;">⚠ Choque: ' + esc(conf.nome) + '</div>';
           if (unavailReason) rowsHtml += '<div style="font-size:9.5px;font-weight:800;color:var(--danger-700);margin-top:2px;">⚠ ' + esc(unavailReason) + '</div>';
         } else {
@@ -1612,6 +1914,8 @@
         const dayLoad = countProfSlotsOnDay(gradeObj, prof.id, d.id);
 
         let score = 0;
+        const obsPrefJ = parseObservacoesEspeciais(prof).prefJornada;
+        if (obsPrefJ && turma.jornada === obsPrefJ) score += 45;
         if (isPrefDay) score += 35;
         if (adjBefore || adjAfter) score += 130;
         if (adjBefore && adjAfter) score += 80;
@@ -1700,6 +2004,7 @@
             const ea = gradeObj[ka];
             const eb = gradeObj[kb];
             if (!ea && !eb) continue;
+            if ((ea && ea.locked) || (eb && eb.locked)) continue;
             if (ea && eb && ea.profId === eb.profId && ea.disciplina === eb.disciplina) continue;
 
             const pA = ea ? state.professores.find(function (x) { return x.id === ea.profId; }) : null;
@@ -1743,6 +2048,7 @@
               const touchedProfs = {};
               for (let idx = 0; idx < slotsT.length; idx++) {
                 if (moved[idx] === orig[idx]) continue;
+                if ((orig[idx] && orig[idx].locked) || (moved[idx] && moved[idx].locked)) { feasible = false; break; }
                 const ent = moved[idx];
                 if (!ent) continue;
                 const pr = state.professores.find(function (x) { return x.id === ent.profId; });
@@ -1869,12 +2175,16 @@
       return b.j - a.j;
     });
 
+    const preCountsTurma = countTurmaDisciplinas(turma.id, gradeObj);
     let filledTurma = 0;
     let pendentesDisc = [];
 
     itens.forEach(function (item) {
       const disc = item.disc;
-      let faltam = item.qtd;
+      const jaTem = preCountsTurma[disc] || 0;
+      filledTurma += jaTem;
+      let faltam = Math.max(0, item.qtd - jaTem);
+      if (faltam <= 0) return;
       const hintProfId = OFFICIAL_HINT[turma.id + '__' + disc];
 
       const candidatos = state.professores.filter(function (p) {
@@ -1955,7 +2265,7 @@
                 const sIdx = slotsT[si].idx;
                 const occKey = turma.id + '_' + d.id + '_' + sIdx;
                 const occ = gradeObj[occKey];
-                if (!occ || occ.profId === prof.id) continue;
+                if (!occ || occ.locked || occ.profId === prof.id) continue;
                 if (isProfUnavailableAt(prof, d.id, sIdx) || hasProfSlotAt(gradeObj, prof.id, d.id, sIdx)) continue;
                 const occProf = state.professores.find(function (x) { return x.id === occ.profId; });
                 if (!occProf) continue;
@@ -2047,7 +2357,8 @@
       return;
     }
     const metaEscola = getTotalAulasEscola();
-    const novaGrade = {};
+    const lockedSeed = buildLockedGradeFromPrevYear(getAnoLetivo());
+    const novaGrade = clone(lockedSeed.grade);
     let totalPlaced = 0;
     TURMAS.forEach(function (t) {
       const r = fillSingleTurmaByMatrix(novaGrade, t);
@@ -2057,7 +2368,8 @@
     state.generatedAt = new Date().toISOString();
     saveState();
     renderAll();
-    showToast(totalPlaced === metaEscola ? ('Horários de ' + getAnoLetivo() + ' gerados pela matriz oficial (' + metaEscola + '/' + metaEscola + ' aulas, 0 choques)!') : ('Horários de ' + getAnoLetivo() + ' gerados: ' + totalPlaced + '/' + metaEscola + ' aulas, 0 choques. Clicar em TOTAL NA ESCOLA para ver as ' + (metaEscola - totalPlaced) + ' aula(s) a alocar.'), totalPlaced === metaEscola ? undefined : 'warn');
+    const lockNote = lockedSeed.count > 0 ? (' (' + lockedSeed.count + ' mantidas do ano anterior)') : '';
+    showToast(totalPlaced === metaEscola ? ('Horários de ' + getAnoLetivo() + ' gerados pela matriz oficial (' + metaEscola + '/' + metaEscola + ' aulas' + lockNote + ', 0 choques)!') : ('Horários de ' + getAnoLetivo() + ' gerados: ' + totalPlaced + '/' + metaEscola + ' aulas' + lockNote + ', 0 choques. Clicar em TOTAL NA ESCOLA para ver as ' + (metaEscola - totalPlaced) + ' aula(s) a alocar.'), totalPlaced === metaEscola ? undefined : 'warn');
   };
 
   function makePrng(seed) {
@@ -2162,7 +2474,7 @@
           const s2 = slots2[si];
           const k2 = t2.id + '_' + d2.id + '_' + s2.idx;
           const e2 = gradeObj[k2];
-          if (!e2 || e2.profId !== prof.id) continue;
+          if (!e2 || e2.locked || e2.profId !== prof.id) continue;
           if (t2.id === excludeTurmaId && e2.disciplina === excludeDisc) continue;
 
           const altProfs = state.professores.filter(function (q) {
@@ -2266,7 +2578,7 @@
                   const sIdx = slotsT[si].idx;
                   const occKey = turma.id + '_' + d.id + '_' + sIdx;
                   const occ = gradeObj[occKey];
-                  if (!occ || occ.profId === prof.id) continue;
+                  if (!occ || occ.locked || occ.profId === prof.id) continue;
                   if (isProfUnavailableAt(prof, d.id, sIdx) || hasProfSlotAt(gradeObj, prof.id, d.id, sIdx)) continue;
                   const occProf = state.professores.find(function (x) { return x.id === occ.profId; });
                   if (!occProf) continue;
@@ -2320,7 +2632,7 @@
                 const slots2 = SLOTS.filter(function (s) { return s.jornada === t2.jornada; });
                 const kConf = t2.id + '_' + ec.diaId + '_' + ec.idx;
                 const eConf = gradeObj[kConf];
-                if (!eConf) continue;
+                if (!eConf || eConf.locked) continue;
 
                 // Tenta trocar eConf com outra aula de T2 (ou slot vazio de T2) para liberar (ec.diaId, ec.idx)
                 for (let di2 = 0; di2 < DIAS.length && !placed; di2++) {
@@ -2330,7 +2642,7 @@
                     const kDest = t2.id + '_' + d2.id + '_' + s2Idx;
                     if (kDest === kConf) continue;
                     const eDest = gradeObj[kDest] || null;
-                    if (eDest && eDest.profId === prof.id) continue;
+                    if (eDest && (eDest.locked || eDest.profId === prof.id)) continue;
                     if (isProfUnavailableAt(prof, d2.id, s2Idx) || findConflict(t2.id, d2.id, s2Idx, prof.id, gradeObj)) continue;
                     const pDest = eDest ? state.professores.find(function (x) { return x.id === eDest.profId; }) : null;
                     if (pDest && (isProfUnavailableAt(pDest, ec.diaId, ec.idx) || findConflict(t2.id, ec.diaId, ec.idx, pDest.id, gradeObj))) continue;
@@ -2394,6 +2706,7 @@
     const hasCurrent = Object.keys(state.grade).length > 0;
     const curQ = hasCurrent ? evaluateGradeQuality(state.grade) : null;
 
+    const lockedSeedRef = buildLockedGradeFromPrevYear(getAnoLetivo());
     const j1Turmas = TURMAS.filter(function (t) { return t.jornada === 1; });
     const j2Turmas = TURMAS.filter(function (t) { return t.jornada === 2; });
 
@@ -2453,7 +2766,7 @@
         };
       }
 
-      const candGrade = {};
+      const candGrade = clone(lockedSeedRef.grade);
       for (let i = 0; i < turmaOrder.length; i++) {
         fillSingleTurmaByMatrix(candGrade, turmaOrder[i], opts);
       }
@@ -2538,11 +2851,28 @@
   window.orgSelectTurma = function (id) { ui.turmaId = id; renderAll(); };
   window.orgSetView = function (v) { ui.view = v; renderAll(); };
 
+  window.orgAddObsSugestao = function (idx) {
+    const p = state.professores.find(function (x) { return x.id === ui.selectedProfId; });
+    const txt = OBS_SUGESTOES[idx];
+    if (!p || !txt) return;
+    const cur = String(p.observacoesEspeciais || '').trim();
+    if (cur.toLowerCase().indexOf(txt.toLowerCase()) !== -1) {
+      showToast('Essa observação já está preenchida na ficha.', 'warn');
+      return;
+    }
+    p.observacoesEspeciais = cur ? (cur + String.fromCharCode(10) + txt) : txt;
+    saveState();
+    renderAll();
+    showToast('Observação especial adicionada e aplicada à montagem da grade.');
+  };
+
   window.orgPatchProf = function (field, val) {
     const p = state.professores.find(function (x) { return x.id === ui.selectedProfId; });
     if (!p) return;
     p[field] = val;
-    p.confirmado = false;
+    if (field !== 'manterHorarioProxAno' && field !== 'mudancasProxAno' && field !== 'observacoesEspeciais') {
+      p.confirmado = false;
+    }
     saveState();
     renderAll();
   };
@@ -2772,6 +3102,9 @@
       whatsapp: '',
       enviosWhatsappCount: 0,
       ultimoEnvioWhatsapp: null,
+      manterHorarioProxAno: false,
+      mudancasProxAno: '',
+      observacoesEspeciais: '',
       confirmado: false
     };
     state.professores.unshift(novo);
@@ -4118,11 +4451,16 @@
       renderAll();
       showToast('Ano letivo ' + nextAno + ' carregado (' + TURMAS.length + ' turmas, ' + Object.keys(state.grade).length + ' aulas).');
     } else {
-      state.grade = {};
       syncTurmasSelection();
+      const lockedSeed = buildLockedGradeFromPrevYear(nextAno);
+      state.grade = clone(lockedSeed.grade);
       saveState();
       renderAll();
-      showToast('Ano letivo alterado para ' + nextAno + '. Ajustar as turmas do ano e gerar o horário! (Dados de ' + prevAno + ' preservados.)');
+      if (lockedSeed.count > 0) {
+        showToast('Ano letivo ' + nextAno + ': ' + lockedSeed.count + ' aula(s) de ' + lockedSeed.profCount + ' professor(es) já pré-preenchidas a partir de ' + prevAno + '!');
+      } else {
+        showToast('Ano letivo alterado para ' + nextAno + '. Ajustar as turmas do ano e gerar o horário! (Dados de ' + prevAno + ' preservados.)');
+      }
     }
   };
 
@@ -4333,6 +4671,9 @@
       np.whatsapp = o && typeof o.whatsapp === 'string' ? o.whatsapp : '';
       np.enviosWhatsappCount = o && typeof o.enviosWhatsappCount === 'number' ? o.enviosWhatsappCount : 0;
       np.ultimoEnvioWhatsapp = o && o.ultimoEnvioWhatsapp ? o.ultimoEnvioWhatsapp : null;
+      np.manterHorarioProxAno = false;
+      np.mudancasProxAno = '';
+      np.observacoesEspeciais = '';
     });
     const ids = novos.map(function (x) { return x.id; });
     for (const k in state.grade) {
