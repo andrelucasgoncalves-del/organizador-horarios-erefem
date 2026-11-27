@@ -566,6 +566,22 @@
           if (!Array.isArray(state.turmas)) state.turmas = clone(DEFAULT_TURMAS);
           if (!state.anosConfig || typeof state.anosConfig !== 'object') state.anosConfig = {};
           if (!state.turmasContatos || typeof state.turmasContatos !== 'object') state.turmasContatos = {};
+          if (!state.restoredArnayraV1) {
+            const hasArnayra = state.professores.some(function (p) {
+              return p.id === 'arnayra' || String(p.nome || '').toLowerCase().indexOf('arnayra') !== -1;
+            });
+            if (!hasArnayra) {
+              const defArn = DEFAULT_PROFS.find(function (p) { return p.id === 'arnayra'; });
+              if (defArn) {
+                const arnCopy = clone(defArn);
+                arnCopy.confirmado = state.professores.length > 0 && state.professores.every(function (p) { return Boolean(p.confirmado); });
+                state.professores.push(arnCopy);
+                ui.selectedProfId = arnCopy.id;
+              }
+            }
+            state.restoredArnayraV1 = true;
+            saveState();
+          }
           state.professores.forEach(function (p) {
             if (typeof p.whatsapp !== 'string') p.whatsapp = '';
             if (typeof p.enviosWhatsappCount !== 'number') p.enviosWhatsappCount = 0;
@@ -1142,6 +1158,9 @@
     const ordenados = state.professores.slice().sort(function (a, b) {
       return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR', { sensitivity: 'base' });
     });
+    const missingDef = DEFAULT_PROFS.filter(function (dp) {
+      return !state.professores.some(function (p) { return p.id === dp.id; });
+    });
     pillsEl.innerHTML =
       '<div class="field"><label>Selecionar professor (ordem alfabética)</label>' +
       '<select class="prof-select" onchange="window.orgSelectProf(this.value)">' +
@@ -1151,7 +1170,13 @@
             (done ? '✓ ' : '• ') + esc(p.nome || 'Novo professor') + (p.apoio ? ' ★ (apoio)' : '') + (done ? '' : ' — pendente') +
           '</option>';
         }).join('') +
-      '</select></div>';
+      '</select></div>' +
+      (missingDef.length
+        ? '<div class="row-between" style="margin-top:6px;background:var(--terra-50);border:1px solid var(--terra-bd);border-radius:9px;padding:6px 10px;">' +
+            '<span style="font-size:11px;color:var(--terra-700);">Docente(s) removido(s): <strong>' + esc(missingDef.map(function (m) { return m.nome; }).join(', ')) + '</strong></span>' +
+            '<button type="button" class="btn btn-sm" onclick="window.orgRestoreMissingDefaultProfs()">+ Restaurar</button>' +
+          '</div>'
+        : '');
   }
 
   function renderFicha() {
@@ -3126,7 +3151,11 @@
 
   window.orgRemoveProf = function (id) {
     if (state.professores.length <= 1) {
-      showToast('Mantenha pelo menos 1 professor cadastrado.', 'warn');
+      showToast('Manter pelo menos 1 professor cadastrado.', 'warn');
+      return;
+    }
+    const alvo = state.professores.find(function (p) { return p.id === id; });
+    if (typeof window.confirm === 'function' && !window.confirm('Remover o(a) professor(a) ' + (alvo ? alvo.nome : '') + ' e suas aulas da grade?')) {
       return;
     }
     state.professores = state.professores.filter(function (p) { return p.id !== id; });
@@ -3136,7 +3165,28 @@
     ui.selectedProfId = state.professores[0].id;
     saveState();
     renderAll();
-    showToast('Professor removido.', 'warn');
+    showToast('Professor(a) ' + (alvo ? alvo.nome : '') + ' removido(a).', 'warn');
+  };
+
+  window.orgRestoreMissingDefaultProfs = function () {
+    const missing = DEFAULT_PROFS.filter(function (dp) {
+      return !state.professores.some(function (p) { return p.id === dp.id; });
+    });
+    if (!missing.length) {
+      showToast('Todos os professores padrão já estão cadastrados.');
+      return;
+    }
+    missing.forEach(function (dp) {
+      const cp = clone(dp);
+      cp.manterHorarioProxAno = false;
+      cp.mudancasProxAno = '';
+      cp.observacoesEspeciais = '';
+      state.professores.push(cp);
+    });
+    ui.selectedProfId = missing[0].id;
+    saveState();
+    renderAll();
+    showToast('Restaurado(s): ' + missing.map(function (m) { return m.nome; }).join(', ') + '!');
   };
 
   // Manual cell adjustment modal:
