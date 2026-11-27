@@ -39,7 +39,10 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     html, body {
+      width: 100%;
+      overflow-x: hidden;
       min-height: 100%;
       background: var(--bg);
       color: var(--ink);
@@ -49,7 +52,11 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .page-wrap { max-width: 1480px; margin: 0 auto; padding: 14px 16px 28px; }
+    .page-wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 14px 14px 28px; }
+    .page-wrap > *, .workspace > *, .card, .hero-bar, .official-banner { min-width: 0; max-width: 100%; }
+    .hero-bar, .official-banner, .card { width: 100%; }
+    img, canvas, svg { max-width: 100%; }
+    select, input, textarea, button { max-width: 100%; font-family: inherit; }
 
     .official-banner {
       background: #ffffff;
@@ -74,20 +81,33 @@
       background: linear-gradient(135deg, var(--blue-950), var(--blue-900));
       color: #ffffff;
       border-radius: var(--radius);
-      padding: 14px 18px;
+      padding: 14px 16px;
       margin-bottom: 14px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      align-items: stretch;
       gap: 12px;
       box-shadow: 0 6px 20px rgba(17, 36, 86, 0.2);
     }
     .hero-title { font-size: 16.5px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.2; }
     .hero-sub { font-size: 12px; color: #bfdbfe; margin-top: 3px; }
 
-    .workspace { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
-    @media (min-width: 1080px) { .workspace { grid-template-columns: 465px 1fr; } }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+    .step-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+    .step-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.08); color: #dbeafe; font-size: 12.5px; font-weight: 800; cursor: pointer; line-height: 1.2; text-align: center; min-width: 0; }
+    .step-btn .step-num { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.2); display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; }
+    .step-btn.active { background: #ffffff; color: var(--blue-900); border-color: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
+    .step-btn.active .step-num { background: var(--blue-900); color: #ffffff; }
+    @media (max-width: 560px) { .step-btn { flex-direction: column; gap: 4px; font-size: 11px; padding: 8px 4px; } }
+    .btn.btn-green { background: #1f7a5a; border-color: #1f7a5a; color: #ffffff; }
+    .btn.btn-green:hover:not(:disabled) { background: #176346; border-color: #176346; }
+    .btn.btn-green:disabled { background: #cfe5dc; border-color: #cfe5dc; color: #6b8f80; cursor: not-allowed; }
+    .grade-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .grade-actions .btn { width: 100%; white-space: normal; text-align: center; }
+    @media (max-width: 560px) { .grade-actions { grid-template-columns: minmax(0, 1fr); } }
+    .prof-select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #ffffff; color: var(--ink); font-size: 14px; font-weight: 700; }
+    .step-section.hidden { display: none !important; }
+    .step-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 
     .card {
       background: var(--card);
@@ -270,7 +290,7 @@
       body.custom-print-mode .page-wrap { display: none !important; }
       body.custom-print-mode #printSheet { display: block !important; }
       .official-banner { border: none !important; box-shadow: none !important; padding: 0 0 8px 0 !important; }
-      .workspace { grid-template-columns: 1fr !important; }
+      .workspace { grid-template-columns: minmax(0, 1fr) !important; }
       .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
       th, td { border: 1px solid #cbd5e1 !important; padding: 5px 6px !important; font-size: 10.5px !important; }
       thead th { background: #edf2fa !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -287,25 +307,28 @@
 
   <div class="hero-bar no-print">
     <div>
-      <h1 class="hero-title">ORGANIZADOR DE HORÁRIOS — MATRIZ OFICIAL E REGRAS DOCENTES</h1>
-      <p class="hero-sub">Limites de carga horária (200h: 24–26 aulas • 150h: 18–20 aulas • 2 vínculos: 42–46 aulas), professor apoio, aula atividade e bloqueio rigoroso de choques.</p>
+      <h1 class="hero-title">ORGANIZADOR DE HORÁRIOS</h1>
+      <p class="hero-sub">Montar a grade escolar respeitando a matriz oficial, os limites de carga horária e as regras docentes.</p>
     </div>
-    <div class="row">
-      <button type="button" id="btnGenerateTop" class="btn btn-generate-ready" onclick="window.orgGenerateAll()" disabled>Gerar todas as turmas</button>
-      <button type="button" class="btn btn-ghost-dark" onclick="window.orgClearGrade()">Limpar grade</button>
-      <button type="button" class="btn btn-ghost-dark" onclick="window.orgScrollToExport()">PDF / WhatsApp ↓</button>
+    <div class="step-nav" id="stepNav">
+      <button type="button" id="stepBtn_fichas" class="step-btn active" onclick="window.orgSetStep('fichas')"><span class="step-num">1</span><span>Ficha dos professores</span></button>
+      <button type="button" id="stepBtn_grade" class="step-btn" onclick="window.orgSetStep('grade')"><span class="step-num">2</span><span>Grade das turmas</span></button>
+      <button type="button" id="stepBtn_envio" class="step-btn" onclick="window.orgSetStep('envio')"><span class="step-num">3</span><span>Conclusão e envio</span></button>
     </div>
   </div>
 
   <div class="workspace">
     <!-- COLUNA ESQUERDA: FICHA COMPLETA DOS PROFESSORES -->
-    <section class="card no-print">
+    <section id="stepFichas" class="card no-print step-section">
       <div class="row-between" style="margin-bottom:8px;">
         <div>
           <h2 class="sec-title" id="profProgressTitle">FICHAS DOS PROFESSORES (0/17)</h2>
-          <div class="sec-sub">Todos os professores precisam ter a ficha preenchida e confirmada.</div>
+          <div class="sec-sub">Preencher e confirmar a ficha de todos os professores.</div>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" onclick="window.orgNewProf()">+ Novo</button>
+        <div class="row">
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.orgNewProf()">+ Novo</button>
+          <button type="button" class="btn btn-sm" style="color:var(--terra-700,#b45309);" onclick="window.orgClearFichas()">Limpar fichas</button>
+        </div>
       </div>
 
       <div class="progress-track" style="margin-bottom:8px;">
@@ -317,18 +340,30 @@
         <button type="button" class="btn btn-sm" style="color:var(--accent-700);border-color:var(--accent-bd);" onclick="window.orgConfirmAllDemo()">Confirmar todas (demonstração)</button>
       </div>
 
-      <div id="profPills" class="prof-pills" style="margin-bottom:12px;"></div>
+      <div id="profPills" style="margin-bottom:12px;"></div>
       <div id="fichaWrap"></div>
+      <div class="step-foot">
+        <span></span>
+        <button type="button" class="btn btn-primary" onclick="window.orgSetStep('grade')">Ir para a grade das turmas →</button>
+      </div>
     </section>
 
     <!-- COLUNA DIREITA: GRADE POR TURMA + MATRIZ + RESUMO DOCENTE -->
-    <section class="card">
+    <section id="stepGrade" class="card step-section hidden">
       <div class="row-between no-print" style="margin-bottom:10px;">
-        <div class="row" style="gap:6px;">
-          <button type="button" id="btnViewTurma" class="btn btn-sm btn-primary" onclick="window.orgSetView('turma')">Horário por turma</button>
-          <button type="button" id="btnViewProf" class="btn btn-sm" onclick="window.orgSetView('prof')">Resumo por professor</button>
+        <div>
+          <h2 class="sec-title">GRADE DAS TURMAS</h2>
+          <div class="sec-sub">Gerar, conferir e ajustar o horário de todas as turmas.</div>
         </div>
         <span id="gradeStatusBadge" class="badge badge-terra">Grade em branco</span>
+      </div>
+      <div class="grade-actions no-print">
+        <button type="button" id="btnGenerateTop" class="btn btn-green" onclick="window.orgGenerateAll()" disabled>Gerar todas as turmas</button>
+        <button type="button" id="btnViewTurma" class="btn btn-primary" onclick="window.orgSetView('turma')">Horário por turma</button>
+        <button type="button" id="btnViewProf" class="btn" onclick="window.orgSetView('prof')">Resumo por professor</button>
+      </div>
+      <div class="row no-print" style="margin-bottom:10px;">
+        <button type="button" class="btn btn-sm" onclick="window.orgClearGrade()">Limpar grade</button>
       </div>
 
       <div id="turmasBar" class="no-print" style="margin-bottom:12px;">
@@ -339,12 +374,20 @@
       </div>
 
       <div id="gradeArea"></div>
+      <div class="step-foot no-print">
+        <button type="button" class="btn" onclick="window.orgSetStep('fichas')">← Ficha dos professores</button>
+        <button type="button" class="btn btn-primary" onclick="window.orgSetStep('envio')">Ir para conclusão e envio →</button>
+      </div>
     </section>
   </div>
 
   <!-- RODAPÉ DE EXPORTAÇÃO: PDF DA GRADE + ENVIO DE JPG PELO WHATSAPP -->
-  <section id="exportCard" class="card export-card no-print">
+  <section id="exportCard" class="card export-card no-print step-section hidden">
     <div id="exportArea"></div>
+    <div class="step-foot">
+      <button type="button" class="btn" onclick="window.orgSetStep('grade')">← Grade das turmas</button>
+      <span></span>
+    </div>
   </section>
 </div>
 
@@ -384,6 +427,7 @@
     selectedProfId: DEFAULT_PROFS[0].id,
     turmaId: TURMAS[0].id,
     view: 'turma',
+    step: 'fichas',
     indispDiaSel: 'seg',
     indispSlotSel: 0,
     focusCellKey: null,
@@ -410,6 +454,7 @@
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.professores) && parsed.grade && typeof parsed.grade === 'object') {
           state = parsed;
+          if (!state.turmasContatos || typeof state.turmasContatos !== 'object') state.turmasContatos = {};
           state.professores.forEach(function (p) {
             if (typeof p.whatsapp !== 'string') p.whatsapp = '';
             if (typeof p.enviosWhatsappCount !== 'number') p.enviosWhatsappCount = 0;
@@ -431,6 +476,7 @@
     state = {
       professores: clone(DEFAULT_PROFS),
       grade: {},
+      turmasContatos: {},
       generatedAt: null
     };
     saveState();
@@ -707,15 +753,19 @@
 
     const pillsEl = document.getElementById('profPills');
     if (!pillsEl) return;
-    pillsEl.innerHTML = state.professores.map(function (p) {
-      const done = isProfDone(p);
-      const sel = p.id === ui.selectedProfId;
-      return (
-        '<button type="button" class="prof-pill' + (p.apoio ? ' apoio-pill' : '') + (done ? ' done' : '') + (sel ? ' selected' : '') + '" onclick="window.orgSelectProf(\'' + p.id + '\')">' +
-          '<span class="dot"></span><span>' + esc(p.nome) + (p.apoio ? ' ★' : '') + '</span>' +
-        '</button>'
-      );
-    }).join('');
+    const ordenados = state.professores.slice().sort(function (a, b) {
+      return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR', { sensitivity: 'base' });
+    });
+    pillsEl.innerHTML =
+      '<div class="field"><label>Selecionar professor (ordem alfabética)</label>' +
+      '<select class="prof-select" onchange="window.orgSelectProf(this.value)">' +
+        ordenados.map(function (p) {
+          const done = isProfDone(p);
+          return '<option value="' + esc(p.id) + '"' + (p.id === ui.selectedProfId ? ' selected' : '') + '>' +
+            (done ? '✓ ' : '• ') + esc(p.nome || 'Novo professor') + (p.apoio ? ' ★ (apoio)' : '') + (done ? '' : ' — pendente') +
+          '</option>';
+        }).join('') +
+      '</select></div>';
   }
 
   function renderFicha() {
@@ -752,7 +802,7 @@
         '<div class="row-between">' +
           '<div>' +
             '<div style="font-size:13px;font-weight:800;color:' + (p.apoio ? 'var(--apoio-700)' : 'var(--blue-900)') + ';text-transform:uppercase;">FICHA DE ' + esc(p.nome.toUpperCase() || 'NOVO PROFESSOR') + '</div>' +
-            '<div style="font-size:11px;color:var(--muted);">' + (p.apoio ? 'Professor apoio — sem obrigatoriedade de limite mínimo ou máximo em sala.' : ('Faixa obrigatória: ' + lim.min + ' a ' + lim.max + ' aulas semanais • AA: ' + lim.aaDetail + '.')) + '</div>' +
+            '<div style="font-size:11px;color:var(--muted);">' + (p.apoio ? 'Dispensar o limite mínimo e máximo de aulas em sala (professor apoio).' : ('Cumprir de ' + lim.min + ' a ' + lim.max + ' aulas semanais • AA: ' + lim.aaDetail + '.')) + '</div>' +
           '</div>' +
           '<div class="row" style="gap:5px;">' +
             (p.apoio ? '<span class="badge badge-apoio">Apoio</span>' : '') +
@@ -959,8 +1009,8 @@
     const stBadge = document.getElementById('gradeStatusBadge');
     const btnT = document.getElementById('btnViewTurma');
     const btnP = document.getElementById('btnViewProf');
-    if (btnT) btnT.className = 'btn btn-sm' + (ui.view === 'turma' ? ' btn-primary' : '');
-    if (btnP) btnP.className = 'btn btn-sm' + (ui.view === 'prof' ? ' btn-primary' : '');
+    if (btnT) btnT.className = 'btn' + (ui.view === 'turma' ? ' btn-primary' : '');
+    if (btnP) btnP.className = 'btn' + (ui.view === 'prof' ? ' btn-primary' : '');
 
     const totalAloc = Object.keys(state.grade).length;
     const ready = allProfsDone();
@@ -1011,7 +1061,7 @@
         '<div class="row-between" style="margin-bottom:10px;">' +
           '<div>' +
             '<h2 class="sec-title">RESUMO GERAL DOS PROFESSORES</h2>' +
-            '<div class="sec-sub">Destaque automático para docentes abaixo do limite mínimo (200h: 24–26 • 150h: 18–20 • 2 vínculos: 42–46). Professores apoio aparecem destacados em roxo sem alerta de mínimo.</div>' +
+            '<div class="sec-sub">Destacar docentes abaixo do limite mínimo (200h: 24–26 • 150h: 18–20 • 2 vínculos: 42–46) e identificar professores apoio em roxo, sem alerta de mínimo.</div>' +
           '</div>' +
           (abaixoMinCnt > 0 ? '<span class="badge badge-terra">' + abaixoMinCnt + ' abaixo do mínimo</span>' : '') +
         '</div>' +
@@ -1067,11 +1117,11 @@
 
     const bannerHtml = !ready
       ? '<div class="lock-banner no-print">' +
-          '<div style="font-size:12px;color:var(--terra-700);"><strong>GRADE EM BRANCO (BLOQUEADA):</strong> conclua e confirme as <strong>' + pendingCnt + ' ficha(s) pendente(s)</strong> ao lado para liberar a geração do horário por turma.</div>' +
+          '<div style="font-size:12px;color:var(--terra-700);"><strong>GRADE EM BRANCO (BLOQUEADA):</strong> Concluir e confirmar as <strong>' + pendingCnt + ' ficha(s) pendente(s)</strong> na ficha dos professores para liberar a geração do horário por turma.</div>' +
           '<button type="button" class="btn btn-terra btn-sm" onclick="window.orgNextPending()">Preencher próxima ficha →</button>' +
         '</div>'
       : '<div class="turma-action-bar no-print">' +
-          '<div style="font-size:12px;color:var(--blue-900);"><strong>GERAÇÃO PELA MATRIZ OFICIAL (35 AULAS):</strong> respeita teto docente, aula atividade, 0 choques e até 3 aulas/dia por turma (permitindo geminar disciplinas similares do mesmo professor, ex.: Matemática + Recomposição).</div>' +
+          '<div style="font-size:12px;color:var(--blue-900);"><strong>GERAÇÃO PELA MATRIZ OFICIAL (35 AULAS):</strong> Respeitar o teto docente, a aula atividade, zero choques e até 3 aulas por dia por turma, permitindo geminar disciplinas similares do mesmo professor (ex.: Matemática + Recomposição).</div>' +
           '<div class="row" style="gap:6px;">' +
             '<button type="button" class="btn btn-primary btn-sm" onclick="window.orgGenerateTurma(\'' + turma.id + '\')">Gerar horário desta turma</button>' +
             (preenchidas > 0 ? '<button type="button" class="btn btn-sm" onclick="window.orgClearTurma(\'' + turma.id + '\')">Limpar esta turma</button>' : '') +
@@ -1091,14 +1141,14 @@
       '<div class="row-between">' +
         '<div>' +
           '<h2 class="sec-title">' + esc(turma.nome.toUpperCase()) + ' • ' + esc(turma.sala.toUpperCase()) + '</h2>' +
-          '<div class="sec-sub">' + (turma.jornada === 1 ? '1ª jornada — ensino fundamental (07:00 às 13:35).' : '2ª jornada — ensino médio (13:50 às 20:25).') + '</div>' +
+          '<div class="sec-sub">' + (turma.jornada === 1 ? 'Cumprir a 1ª jornada do ensino fundamental (07:00 às 13:35).' : 'Cumprir a 2ª jornada do ensino médio (13:50 às 20:25).') + '</div>' +
         '</div>' +
         '<span class="badge badge-blue">' + preenchidas + ' / 35 aulas</span>' +
       '</div>' +
 
       '<div class="kpi-strip no-print">' +
         '<div class="kpi-box ok"><div class="kpi-lbl">AULAS NA TURMA</div><div class="kpi-val"><span>' + preenchidas + '<span style="font-size:11.5px;font-weight:600;"> / 35</span></span></div></div>' +
-        '<div class="kpi-box ok"><div class="kpi-lbl">TOTAL NA ESCOLA</div><div class="kpi-val"><span>' + totalAloc + '<span style="font-size:11.5px;font-weight:600;"> / 420</span></span></div></div>' +
+        '<div class="kpi-box ' + (totalAloc === 420 ? 'ok' : (totalAloc > 0 ? 'warn clickable' : 'warn')) + '"' + (totalAloc > 0 && totalAloc !== 420 ? ' onclick="window.orgOpenMissingModal()" title="Clique para ver quais aulas faltam e onde alocar"' : '') + '><div class="kpi-lbl">TOTAL NA ESCOLA</div><div class="kpi-val" style="color:' + (totalAloc === 420 ? 'var(--accent-700)' : 'var(--terra-700)') + ';"><span>' + totalAloc + '<span style="font-size:11.5px;font-weight:600;"> / 420</span></span>' + (totalAloc > 0 && totalAloc !== 420 ? '<span class="kpi-hint" style="color:var(--terra-700);">Ver faltantes →</span>' : '') + '</div></div>' +
         '<div class="kpi-box ' + (issueCount > 0 ? 'err clickable' : 'ok') + '"' + (issueCount > 0 ? ' onclick="window.orgOpenIssuesModal()" title="Clique para ver onde está o choque ou bloqueio e ir direto ao horário"' : '') + '>' +
           '<div class="kpi-lbl">CHOQUES / BLOQUEIOS</div>' +
           '<div class="kpi-val" style="color:' + (issueCount > 0 ? 'var(--danger-700)' : 'var(--accent-700)') + ';"><span>' + issueCount + '</span>' + (issueCount > 0 ? '<span class="kpi-hint">Localizar →</span>' : '') + '</div>' +
@@ -1118,7 +1168,7 @@
       '<div class="matriz-box">' +
         '<div class="row-between">' +
           '<div class="sec-title" style="font-size:12px;">ESCALA SEMANAL OFICIAL — ' + esc(turma.nome.toUpperCase()) + ' (35 AULAS)</div>' +
-          '<span style="font-size:11px;color:var(--muted);">Nenhuma disciplina ultrapassa o quantitativo semanal.</span>' +
+          '<span style="font-size:11px;color:var(--muted);">Respeitar o quantitativo semanal de cada disciplina.</span>' +
         '</div>' +
         '<div class="matriz-grid">' + matrizPills + '</div>' +
       '</div>';
@@ -1159,17 +1209,17 @@
     wrap.innerHTML =
       '<div class="row-between">' +
         '<div>' +
-          '<h2 class="sec-title">EXPORTAÇÃO EM PDF E ENVIO PELO WHATSAPP</h2>' +
-          '<div class="sec-sub">Gere o PDF oficial da escola inteira, de uma turma específica ou do professor, e envie o horário individual em JPG pelo WhatsApp cadastrado.</div>' +
+          '<h2 class="sec-title">CONCLUSÃO E ENVIO</h2>' +
+          '<div class="sec-sub">Gerar o PDF oficial da escola inteira, de uma turma específica ou do professor, e enviar o horário em JPG pelo WhatsApp cadastrado.</div>' +
         '</div>' +
-        '<span class="badge ' + (totalAloc > 0 ? 'badge-blue' : 'badge-slate') + '">' + (totalAloc > 0 ? (totalAloc + ' aulas prontas para exportar') : 'Gere a grade primeiro') + '</span>' +
+        '<span class="badge ' + (totalAloc > 0 ? 'badge-blue' : 'badge-slate') + '">' + (totalAloc > 0 ? (totalAloc + ' aulas prontas para exportar') : 'Gerar a grade primeiro') + '</span>' +
       '</div>' +
 
       '<div class="export-grid">' +
         // COLUNA 1: PDF
         '<div class="export-panel">' +
           '<div class="sec-title" style="font-size:12.5px;">GERAR PDF DA GRADE ESCOLAR</div>' +
-          '<div class="sec-sub" style="margin-top:-6px;">Gera arquivo PDF real em A4 com o cabeçalho oficial da EREFEM pronto para baixar, visualizar, compartilhar ou imprimir.</div>' +
+          '<div class="sec-sub" style="margin-top:-6px;">Gerar arquivo PDF real em A4 com o cabeçalho oficial da EREFEM, pronto para baixar, visualizar, compartilhar ou imprimir.</div>' +
 
           '<button type="button" class="btn btn-primary" onclick="window.orgPrintPdf(\'all\')"' + (totalAloc === 0 ? ' disabled' : '') + '>Gerar PDF — Todas as turmas de uma vez (12)</button>' +
 
@@ -1195,7 +1245,7 @@
         // COLUNA 2: WHATSAPP JPG
         '<div class="export-panel">' +
           '<div class="row-between">' +
-            '<div class="sec-title" style="font-size:12.5px;">ENVIAR HORÁRIO DO PROFESSOR PELO WHATSAPP (JPG)</div>' +
+            '<div><div class="sec-title" style="font-size:12.5px;">ENVIAR HORÁRIO PELO WHATSAPP (JPG)</div><div class="sec-sub">Enviar o horário individual ao professor ou o horário da turma com mensagem automática.</div></div>' +
             (isReenvio
               ? '<span class="badge badge-terra">Enviado ' + enviosCnt + 'x • Reformulação</span>'
               : '<span class="badge badge-blue">1º envio (inicial)</span>') +
@@ -1223,8 +1273,8 @@
           '</div>' +
 
           '<div class="row" style="gap:7px;">' +
-            '<button type="button" class="btn btn-wa" onclick="window.orgSendWhatsappJpg()"' + (totalAloc === 0 ? ' disabled' : '') + '>Enviar JPG pelo WhatsApp</button>' +
-            '<button type="button" class="btn btn-sm" onclick="window.orgShareProfJpg()"' + (totalAloc === 0 ? ' disabled' : '') + '>Compartilhar JPG + texto (celular)</button>' +
+            '<button type="button" class="btn btn-wa" onclick="window.orgSendWhatsappJpg()"' + (totalAloc === 0 ? ' disabled' : '') + '>Enviar para o professor</button>' +
+            '<button type="button" class="btn btn-wa" onclick="window.orgOpenSendTurmasModal()"' + (totalAloc === 0 ? ' disabled' : '') + '>Enviar horário para turmas</button>' +
             '<button type="button" class="btn btn-sm" onclick="window.orgDownloadProfJpg()"' + (totalAloc === 0 ? ' disabled' : '') + '>Baixar JPG</button>' +
             '<button type="button" class="btn btn-sm" onclick="window.orgCopyWaMessage()">Copiar texto</button>' +
           '</div>' +
@@ -1232,7 +1282,22 @@
       '</div>';
   }
 
+  function applyStep() {
+    const map = {
+      fichas: ['stepFichas', 'card no-print step-section'],
+      grade: ['stepGrade', 'card step-section'],
+      envio: ['exportCard', 'card export-card no-print step-section']
+    };
+    Object.keys(map).forEach(function (k) {
+      const el = document.getElementById(map[k][0]);
+      if (el) el.className = map[k][1] + (ui.step === k ? '' : ' hidden');
+      const b = document.getElementById('stepBtn_' + k);
+      if (b) b.className = 'step-btn' + (ui.step === k ? ' active' : '');
+    });
+  }
+
   function renderAll() {
+    applyStep();
     renderProfPills();
     renderFicha();
     renderTurmasBar();
@@ -1794,7 +1859,7 @@
     state.generatedAt = new Date().toISOString();
     saveState();
     renderAll();
-    showToast('Horários gerados pela matriz oficial (' + totalPlaced + '/420 aulas, 0 choques)!');
+    showToast(totalPlaced === 420 ? 'Horários gerados pela matriz oficial (420/420 aulas, 0 choques)!' : ('Horários gerados: ' + totalPlaced + '/420 aulas, 0 choques. Clicar em TOTAL NA ESCOLA para ver as ' + (420 - totalPlaced) + ' aula(s) a alocar.'), totalPlaced === 420 ? undefined : 'warn');
   };
 
   window.orgClearGrade = function () {
@@ -2005,6 +2070,7 @@
   window.orgNextPending = function () {
     const nextPend = state.professores.find(function (x) { return !isProfDone(x); });
     if (!nextPend) { showToast('Todas as fichas já estão confirmadas!'); return; }
+    ui.step = 'fichas';
     ui.selectedProfId = nextPend.id;
     renderAll();
   };
@@ -2046,10 +2112,11 @@
       confirmado: false
     };
     state.professores.unshift(novo);
+    ui.step = 'fichas';
     ui.selectedProfId = novo.id;
     saveState();
     renderAll();
-    showToast('Nova ficha criada. Preencha os dados ao lado.');
+    showToast('Nova ficha criada. Preencher os dados abaixo.');
   };
 
   window.orgRemoveProf = function (id) {
@@ -2184,6 +2251,7 @@
     const slot = SLOTS[slotIdx];
 
     ui.view = 'turma';
+    ui.step = 'grade';
     ui.turmaId = turmaId;
     ui.focusCellKey = key;
     window.orgCloseCellModal();
@@ -2909,9 +2977,219 @@
     });
   };
 
-  window.orgScrollToExport = function () {
-    const el = document.getElementById('exportCard');
-    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  window.orgSetStep = function (step) {
+    if (step !== 'fichas' && step !== 'grade' && step !== 'envio') step = 'fichas';
+    ui.step = step;
+    renderAll();
+    if (typeof window.scrollTo === 'function') {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    }
+  };
+
+  window.orgScrollToExport = function () { window.orgSetStep('envio'); };
+
+  window.orgClearFichas = function () {
+    if (typeof window.confirm === 'function' && !window.confirm('Limpar as fichas de todos os professores e voltar ao preenchimento inicial? As aulas já alocadas serão mantidas; WhatsApp e histórico de envios continuam salvos.')) return;
+    const antigos = state.professores;
+    const novos = clone(DEFAULT_PROFS);
+    novos.forEach(function (np) {
+      const o = antigos.find(function (x) { return x.id === np.id; });
+      np.confirmado = false;
+      np.whatsapp = o && typeof o.whatsapp === 'string' ? o.whatsapp : '';
+      np.enviosWhatsappCount = o && typeof o.enviosWhatsappCount === 'number' ? o.enviosWhatsappCount : 0;
+      np.ultimoEnvioWhatsapp = o && o.ultimoEnvioWhatsapp ? o.ultimoEnvioWhatsapp : null;
+    });
+    const ids = novos.map(function (x) { return x.id; });
+    for (const k in state.grade) {
+      if (state.grade[k] && ids.indexOf(state.grade[k].profId) === -1) delete state.grade[k];
+    }
+    state.professores = novos;
+    ui.selectedProfId = novos[0].id;
+    ui.exportProfPdfId = novos[0].id;
+    ui.exportProfWaId = novos[0].id;
+    saveState();
+    renderAll();
+    showToast('Fichas limpas: informações pré-preenchidas restauradas e pendentes de confirmação.', 'warn');
+  };
+
+  /* ---------- TOTAL NA ESCOLA: AULAS FALTANTES ---------- */
+  function collectMissingLessons() {
+    const out = [];
+    TURMAS.forEach(function (t) {
+      const matriz = MATRIZ_CURRICULAR[t.id] || {};
+      const counts = countTurmaDisciplinas(t.id);
+      const faltas = Object.keys(matriz).map(function (d) {
+        return { disc: d, n: (matriz[d] || 0) - (counts[d] || 0) };
+      }).filter(function (x) { return x.n > 0; });
+      const slotsT = SLOTS.filter(function (sl) { return sl.jornada === t.jornada; });
+      const vazios = [];
+      DIAS.forEach(function (d) {
+        slotsT.forEach(function (sl) {
+          if (!state.grade[t.id + '_' + d.id + '_' + sl.idx]) vazios.push({ dia: d, slot: sl });
+        });
+      });
+      const total = faltas.reduce(function (a, x) { return a + x.n; }, 0);
+      if (total > 0 || vazios.length > 0) out.push({ turma: t, faltas: faltas, vazios: vazios, total: total });
+    });
+    return out;
+  }
+
+  window.orgOpenMissingModal = function () {
+    const blocks = collectMissingLessons();
+    const totalFalta = blocks.reduce(function (a, b) { return a + Math.max(b.total, b.vazios.length); }, 0);
+    if (!blocks.length) {
+      showToast('Todas as 420 aulas estão alocadas!');
+      return;
+    }
+    document.getElementById('cellModalTitle').textContent = 'AULAS A ALOCAR (' + totalFalta + ')';
+    document.getElementById('cellModalBody').innerHTML =
+      '<div style="font-size:12px;color:var(--muted);">Clicar no horário vazio para ir direto à turma e alocar a aula faltante:</div>' +
+      '<div class="issue-list">' +
+        blocks.map(function (b) {
+          const faltasHtml = b.faltas.length
+            ? b.faltas.map(function (f) { return '<span class="badge badge-terra" style="margin:2px 4px 2px 0;">' + esc(f.disc) + ' — falta ' + f.n + '</span>'; }).join('')
+            : '<span class="badge badge-slate">Disciplina da matriz completa</span>';
+          const vaziosHtml = b.vazios.map(function (v) {
+            return '<button type="button" class="btn btn-sm" onclick="window.orgGoToIssue(\'' + b.turma.id + '\',\'' + v.dia.id + '\',' + v.slot.idx + ',true)">' + esc(v.dia.curto + ' • ' + v.slot.label) + '</button>';
+          }).join('');
+          const first = b.vazios[0];
+          return (
+            '<div class="issue-item">' +
+              '<div class="row-between">' +
+                '<strong style="font-size:12px;color:var(--blue-900);">' + esc(b.turma.nome + ' • ' + b.turma.sala) + '</strong>' +
+                '<span class="badge badge-blue">' + (35 - b.vazios.length) + ' / 35 aulas</span>' +
+              '</div>' +
+              '<div class="issue-meta">' + faltasHtml + '</div>' +
+              (b.vazios.length ? '<div class="issue-meta"><strong>Horários vazios:</strong></div><div class="row" style="gap:6px;">' + vaziosHtml + '</div>' : '') +
+              (first ? '<div class="row" style="gap:6px;"><button type="button" class="btn btn-primary btn-sm" onclick="window.orgGoToIssue(\'' + b.turma.id + '\',\'' + first.dia.id + '\',' + first.slot.idx + ',false)">Ir para ' + esc(b.turma.nome) + ' →</button></div>' : '') +
+            '</div>'
+          );
+        }).join('') +
+      '</div>';
+    document.getElementById('cellModalFoot').innerHTML =
+      '<button type="button" class="btn btn-sm" onclick="window.orgCloseCellModal()">Fechar</button>';
+    document.getElementById('cellModal').classList.add('open');
+  };
+
+  /* ---------- ENVIAR HORÁRIO PARA TURMAS ---------- */
+  function getTurmaContato(turmaId) {
+    if (!state.turmasContatos) state.turmasContatos = {};
+    if (!state.turmasContatos[turmaId]) state.turmasContatos[turmaId] = { whatsapp: '', envios: 0, ultimo: null };
+    return state.turmasContatos[turmaId];
+  }
+
+  function buildTurmaWhatsappMessage(turma) {
+    const ano = new Date().getFullYear();
+    const c = getTurmaContato(turma.id);
+    if ((Number(c.envios) || 0) === 0) {
+      return (
+        'Olá, turma ' + turma.nome + '! Tudo bem?' + String.fromCharCode(10) + String.fromCharCode(10) +
+        'Estamos enviando o horário de aulas do ano letivo de ' + ano + ' da EREFEM Pedro Pires Ferreira (imagem em anexo).' + String.fromCharCode(10) + String.fromCharCode(10) +
+        'Desejamos um excelente ano letivo!'
+      );
+    }
+    return (
+      'Olá novamente, turma ' + turma.nome + '! Tudo bem?' + String.fromCharCode(10) + String.fromCharCode(10) +
+      'Informamos que houve uma reformulação do horário e estamos enviando o novo horário atualizado do ano letivo de ' + ano + ' da EREFEM Pedro Pires Ferreira (imagem em anexo).' + String.fromCharCode(10) + String.fromCharCode(10) +
+      'A gestão escolar fica à disposição para quaisquer esclarecimentos!'
+    );
+  }
+
+  function renderTurmaJpg(turma) {
+    return loadHeaderImageOnce().then(function (headerImg) {
+      const r = renderTurmaCanvas(turma, headerImg);
+      const bytes = dataUrlToUint8Array(r.dataUrl);
+      return {
+        dataUrl: r.dataUrl,
+        blob: new Blob([bytes], { type: 'image/jpeg' }),
+        filename: 'horario_turma_' + slugifyFilename(turma.nome) + '_' + new Date().getFullYear() + '.jpg'
+      };
+    });
+  }
+
+  window.orgOpenSendTurmasModal = function () {
+    if (Object.keys(state.grade).length === 0) {
+      showToast('Gerar a grade antes de enviar o horário para as turmas.', 'warn');
+      return;
+    }
+    document.getElementById('cellModalTitle').textContent = 'ENVIAR HORÁRIO PARA TURMAS';
+    document.getElementById('cellModalBody').innerHTML =
+      '<div style="font-size:12px;color:var(--muted);">Informar o WhatsApp do líder ou do grupo da turma (com DDD) e enviar o horário em JPG. Sem número, abrir a folha de compartilhamento do aparelho.</div>' +
+      '<div class="issue-list">' +
+        TURMAS.map(function (t) {
+          const c = getTurmaContato(t.id);
+          const n = Number(c.envios) || 0;
+          const cnt = Object.keys(state.grade).filter(function (k) { return k.indexOf(t.id + '_') === 0; }).length;
+          return (
+            '<div class="issue-item">' +
+              '<div class="row-between">' +
+                '<strong style="font-size:12px;color:var(--blue-900);">' + esc(t.nome + ' • ' + t.sala) + '</strong>' +
+                (n > 0 ? '<span class="badge badge-terra">Enviado ' + n + 'x</span>' : '<span class="badge badge-blue">1º envio</span>') +
+              '</div>' +
+              '<div class="issue-meta">' + cnt + ' / 35 aulas' + (c.ultimo ? ' • Último envio: ' + esc(c.ultimo) : '') + '</div>' +
+              '<div class="field"><label>WhatsApp da turma (líder ou grupo)</label>' +
+                '<input type="text" placeholder="Ex.: (87) 99999-9999" value="' + esc(c.whatsapp || '') + '" onchange="window.orgSetTurmaWhatsapp(\'' + t.id + '\',this.value)" /></div>' +
+              '<div class="row" style="gap:6px;">' +
+                '<button type="button" class="btn btn-wa btn-sm" onclick="window.orgSendTurmaJpg(\'' + t.id + '\')">Enviar para ' + esc(t.nome) + '</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('') +
+      '</div>';
+    document.getElementById('cellModalFoot').innerHTML =
+      '<button type="button" class="btn btn-sm" onclick="window.orgCloseCellModal()">Fechar</button>';
+    document.getElementById('cellModal').classList.add('open');
+  };
+
+  window.orgSetTurmaWhatsapp = function (turmaId, val) {
+    getTurmaContato(turmaId).whatsapp = String(val || '').trim();
+    saveState();
+  };
+
+  window.orgSendTurmaJpg = function (turmaId) {
+    const turma = TURMAS.find(function (t) { return t.id === turmaId; });
+    if (!turma) return;
+    const c = getTurmaContato(turmaId);
+    const digits = normalizeWhatsappDigits(c.whatsapp);
+    const msg = buildTurmaWhatsappMessage(turma);
+    const wasFirst = (Number(c.envios) || 0) === 0;
+    const registrar = function () {
+      c.envios = (Number(c.envios) || 0) + 1;
+      c.ultimo = formatDateTimeBr();
+      saveState();
+    };
+    renderTurmaJpg(turma).then(function (res) {
+      const jpgUrl = (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') ? URL.createObjectURL(res.blob) : res.dataUrl;
+      if (digits.length >= 12) {
+        const waUrl = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(msg);
+        triggerFileDownload(jpgUrl, res.filename);
+        registrar();
+        if (typeof window.open === 'function') window.open(waUrl, '_blank', 'noopener');
+        openGeneratedFileModal({
+          blob: res.blob, url: jpgUrl, filename: res.filename, mime: 'image/jpeg', pageCount: 1,
+          title: turma.nome + ' (WhatsApp)', previewDataUrl: res.dataUrl, shareText: msg, waUrl: waUrl
+        });
+        showToast((wasFirst ? '1º envio registrado para ' : 'Reformulação registrada para ') + turma.nome + '.');
+        return;
+      }
+      if (res.blob && typeof File === 'function' && navigator && typeof navigator.canShare === 'function' && typeof navigator.share === 'function') {
+        const f = new File([res.blob], res.filename, { type: 'image/jpeg' });
+        if (navigator.canShare({ files: [f] })) {
+          navigator.share({ title: 'Horário — ' + turma.nome, text: msg, files: [f] }).then(function () {
+            registrar();
+            showToast('Horário de ' + turma.nome + ' compartilhado e envio registrado!');
+          }).catch(function () {});
+          return;
+        }
+      }
+      triggerFileDownload(jpgUrl, res.filename);
+      registrar();
+      openGeneratedFileModal({
+        blob: res.blob, url: jpgUrl, filename: res.filename, mime: 'image/jpeg', pageCount: 1,
+        title: turma.nome, previewDataUrl: res.dataUrl, shareText: msg
+      });
+      showToast('JPG de ' + turma.nome + ' gerado. Cadastrar o WhatsApp da turma para envio direto.', 'warn');
+    });
   };
   window.orgSetExportTurma = function (tid) { ui.exportTurmaId = tid; renderExportArea(); };
   window.orgSetExportProfPdf = function (pid) { ui.exportProfPdfId = pid; renderExportArea(); };
