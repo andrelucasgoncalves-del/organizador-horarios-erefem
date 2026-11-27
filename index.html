@@ -187,8 +187,12 @@
     .kpi-box.ok { background: var(--accent-50); border-color: var(--accent-bd); }
     .kpi-box.warn { background: var(--terra-50); border-color: var(--terra-bd); }
     .kpi-box.err { background: var(--danger-50); border-color: var(--danger-bd); }
+    .kpi-box.clickable { cursor: pointer; transition: transform 0.12s, box-shadow 0.14s, border-color 0.14s; }
+    .kpi-box.clickable:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(185, 28, 28, 0.18); border-color: var(--danger-700); }
+    .kpi-box.warn.clickable:hover { box-shadow: 0 4px 12px rgba(154, 63, 38, 0.18); border-color: var(--terra-700); }
     .kpi-lbl { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
-    .kpi-val { font-size: 17px; font-weight: 800; color: var(--blue-900); margin-top: 2px; }
+    .kpi-val { font-size: 17px; font-weight: 800; color: var(--blue-900); margin-top: 2px; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .kpi-hint { font-size: 10px; font-weight: 700; text-decoration: underline; }
 
     .lock-banner { background: var(--terra-50); border: 1.5px dashed var(--terra-bd); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .turma-action-bar { background: var(--accent-50); border: 1.5px solid var(--accent-bd); border-radius: 12px; padding: 10px 13px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
@@ -206,10 +210,16 @@
     .g-cell.editable { cursor: pointer; }
     .g-cell.editable:hover { background: var(--accent-50); }
     .g-cell.conflict { background: var(--danger-50) !important; outline: 2px solid var(--danger-700); }
+    .g-cell.focus-pulse { outline: 3px solid var(--danger-700) !important; box-shadow: inset 0 0 0 2px rgba(185, 28, 28, 0.25), 0 0 0 4px rgba(185, 28, 28, 0.24); animation: pulseWarn 0.9s ease-in-out 3; }
+    @keyframes pulseWarn { 0%, 100% { box-shadow: inset 0 0 0 2px rgba(185, 28, 28, 0.2), 0 0 0 2px rgba(185, 28, 28, 0.2); } 50% { box-shadow: inset 0 0 0 2px rgba(185, 28, 28, 0.35), 0 0 0 8px rgba(185, 28, 28, 0.35); } }
     .g-disc { font-weight: 800; color: var(--ink); font-size: 11.5px; line-height: 1.25; }
     .g-prof { font-size: 11px; color: var(--accent-700); font-weight: 700; margin-top: 2px; }
     .g-prof.apoio-prof { color: var(--apoio-700); }
     .g-empty { color: #94a3b8; font-size: 11px; font-style: italic; }
+
+    .issue-list { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto; }
+    .issue-item { border: 1px solid var(--danger-bd); background: var(--danger-50); border-radius: 10px; padding: 10px 11px; display: flex; flex-direction: column; gap: 6px; }
+    .issue-meta { font-size: 11.5px; color: var(--ink); line-height: 1.35; }
 
     .matriz-box { margin-top: 13px; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--border); background: #f8fafe; }
     .matriz-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -223,7 +233,7 @@
 
     .modal-bg { position: fixed; inset: 0; background: rgba(10, 24, 59, 0.54); z-index: 80; display: none; align-items: center; justify-content: center; padding: 14px; }
     .modal-bg.open { display: flex; }
-    .modal-box { width: 100%; max-width: 470px; background: #ffffff; border-radius: 15px; overflow: hidden; box-shadow: 0 20px 44px rgba(10, 24, 59, 0.3); }
+    .modal-box { width: 100%; max-width: 500px; background: #ffffff; border-radius: 15px; overflow: hidden; box-shadow: 0 20px 44px rgba(10, 24, 59, 0.3); }
     .modal-head { padding: 13px 16px; background: var(--bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
     .modal-head h3 { font-size: 13px; font-weight: 800; color: var(--blue-900); text-transform: uppercase; }
     .modal-body { padding: 15px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -343,7 +353,8 @@
     turmaId: TURMAS[0].id,
     view: 'turma',
     indispDiaSel: 'seg',
-    indispSlotSel: 0
+    indispSlotSel: 0,
+    focusCellKey: null
   };
 
   function esc(s) {
@@ -451,13 +462,93 @@
     return Array.isArray(p.diasAtividade) && p.diasAtividade.indexOf(diaId) !== -1;
   }
 
-  function isProfUnavailableAt(p, diaId, slotIdx) {
+  function getProfUnavailReason(p, diaId, slotIdx) {
+    if (!p) return null;
     const j = slotIdx < 7 ? 1 : 2;
-    if (!profAllowsJornada(p, j)) return true;
-    if (isBlockedByAADay(p, diaId)) return true;
-    if (p.indispTurnos && p.indispTurnos[diaId + '_' + j]) return true;
-    if (p.indispHorarios && p.indispHorarios[diaId + '_' + slotIdx]) return true;
-    return false;
+    if (!profAllowsJornada(p, j)) return 'Jornada não permitida na ficha';
+    if (isBlockedByAADay(p, diaId)) return 'Dia de aula atividade bloqueado na ficha';
+    if (p.indispTurnos && p.indispTurnos[diaId + '_' + j]) return 'Turno marcado como indisponível';
+    if (p.indispHorarios && p.indispHorarios[diaId + '_' + slotIdx]) return 'Horário específico bloqueado na ficha';
+    return null;
+  }
+
+  function isProfUnavailableAt(p, diaId, slotIdx) {
+    return Boolean(getProfUnavailReason(p, diaId, slotIdx));
+  }
+
+  function collectAllIssues(gradeObj) {
+    const g = gradeObj || state.grade;
+    const issues = [];
+    const seenChoque = {};
+
+    for (const key in g) {
+      if (!Object.prototype.hasOwnProperty.call(g, key)) continue;
+      const e = g[key];
+      if (!e || !e.profId) continue;
+      const parts = key.split('_');
+      const slotIdx = parseInt(parts[parts.length - 1], 10);
+      const diaId = parts[parts.length - 2];
+      const turmaId = parts.slice(0, parts.length - 2).join('_');
+      const turma = TURMAS.find(function (t) { return t.id === turmaId; });
+      const dia = DIAS.find(function (d) { return d.id === diaId; });
+      const slot = SLOTS[slotIdx];
+      const prof = state.professores.find(function (p) { return p.id === e.profId; });
+      if (!turma || !dia || !slot) continue;
+
+      // 1) Choques de horário (mesmo professor em 2+ turmas no mesmo dia e horário)
+      const cKey = e.profId + '_' + diaId + '_' + slotIdx;
+      if (!seenChoque[cKey]) {
+        const sameSlotTurmas = [];
+        TURMAS.forEach(function (t2) {
+          const e2 = g[t2.id + '_' + diaId + '_' + slotIdx];
+          if (e2 && e2.profId === e.profId) sameSlotTurmas.push(t2);
+        });
+        if (sameSlotTurmas.length > 1) {
+          seenChoque[cKey] = true;
+          issues.push({
+            kind: 'choque',
+            key: sameSlotTurmas[0].id + '_' + diaId + '_' + slotIdx,
+            turmaId: sameSlotTurmas[0].id,
+            turmaNome: sameSlotTurmas[0].nome,
+            turmasEnvolvidas: sameSlotTurmas.map(function (t2) { return t2.nome; }),
+            diaId: diaId,
+            diaLabel: dia.label,
+            diaCurto: dia.curto,
+            slotIdx: slotIdx,
+            slotLabel: slot.label,
+            slotTime: slot.inicio + ' – ' + slot.fim,
+            profId: e.profId,
+            profNome: prof ? prof.nome : e.profId,
+            disciplina: e.disciplina,
+            motivo: 'Professor alocado simultaneamente em: ' + sameSlotTurmas.map(function (t2) { return t2.nome; }).join(' e ') + '.'
+          });
+        }
+      }
+
+      // 2) Bloqueios de ficha (aula atividade, jornada, turno ou horário bloqueado)
+      const reason = getProfUnavailReason(prof, diaId, slotIdx);
+      if (reason) {
+        issues.push({
+          kind: 'bloqueio',
+          key: key,
+          turmaId: turmaId,
+          turmaNome: turma.nome,
+          turmasEnvolvidas: [turma.nome],
+          diaId: diaId,
+          diaLabel: dia.label,
+          diaCurto: dia.curto,
+          slotIdx: slotIdx,
+          slotLabel: slot.label,
+          slotTime: slot.inicio + ' – ' + slot.fim,
+          profId: e.profId,
+          profNome: prof ? prof.nome : e.profId,
+          disciplina: e.disciplina,
+          motivo: reason + '.'
+        });
+      }
+    }
+
+    return issues;
   }
 
   function calcProfMetrics(prof, gradeObj) {
@@ -884,12 +975,10 @@
     const discCounts = countTurmaDisciplinas(turma.id);
 
     let preenchidas = 0;
-    let choques = 0;
-    let totalViolacoes = 0;
+    const allIssues = collectAllIssues();
     let totalExcJan = 0;
     state.professores.forEach(function (p) {
       const m = calcProfMetrics(p);
-      totalViolacoes += m.violacoes;
       if (m.excedeuJanelas) totalExcJan++;
     });
 
@@ -902,16 +991,19 @@
         const entry = state.grade[key];
         const prof = entry ? state.professores.find(function (p) { return p.id === entry.profId; }) : null;
         const conf = entry ? findConflict(turma.id, d.id, s.idx, entry.profId) : null;
-        const simBlock = entry && !conf ? isCellInSimilarBlock(state.grade, turma, d.id, s.idx) : false;
+        const unavailReason = entry && prof ? getProfUnavailReason(prof, d.id, s.idx) : null;
+        const hasIssue = Boolean(conf || unavailReason);
+        const isFocused = ui.focusCellKey === key;
+        const simBlock = entry && !hasIssue ? isCellInSimilarBlock(state.grade, turma, d.id, s.idx) : false;
         if (entry) preenchidas++;
-        if (conf) choques++;
         const canEdit = ready;
-        rowsHtml += '<td class="g-cell' + (canEdit ? ' editable' : '') + (conf ? ' conflict' : '') + '"' + (canEdit ? ' onclick="window.orgOpenCellModal(\'' + turma.id + '\',\'' + d.id + '\',' + s.idx + ')"' : '') + '>';
+        rowsHtml += '<td data-cell-key="' + esc(key) + '" class="g-cell' + (canEdit ? ' editable' : '') + (hasIssue ? ' conflict' : '') + (isFocused ? ' focus-pulse' : '') + '"' + (canEdit ? ' onclick="window.orgOpenCellModal(\'' + turma.id + '\',\'' + d.id + '\',' + s.idx + ')"' : '') + '>';
         if (entry) {
           rowsHtml += '<div class="g-disc">' + esc(entry.disciplina) + '</div>';
           rowsHtml += '<div class="g-prof' + (prof && prof.apoio ? ' apoio-prof' : '') + '">' + esc(prof ? prof.nome : entry.profId) + '</div>';
           if (simBlock) rowsHtml += '<div style="font-size:9.5px;font-weight:700;color:var(--muted);margin-top:2px;" title="Disciplinas similares geminadas do mesmo professor (organização interna permitida, máx. 3 aulas/dia)">↔ Bloco afim</div>';
           if (conf) rowsHtml += '<div style="font-size:9.5px;font-weight:800;color:var(--danger-700);margin-top:2px;">⚠ Choque: ' + esc(conf.nome) + '</div>';
+          if (unavailReason) rowsHtml += '<div style="font-size:9.5px;font-weight:800;color:var(--danger-700);margin-top:2px;">⚠ ' + esc(unavailReason) + '</div>';
         } else {
           rowsHtml += '<div class="g-empty">' + (canEdit ? '+ Ajustar' : '—') + '</div>';
         }
@@ -943,6 +1035,8 @@
       return '<span class="matriz-pill ' + cls + '">' + esc(disc) + ': <strong>' + cur + '/' + target + '</strong>' + (cur === target ? ' ✓' : '') + '</span>';
     }).join('');
 
+    const issueCount = allIssues.length;
+
     area.innerHTML =
       '<div class="row-between">' +
         '<div>' +
@@ -953,10 +1047,16 @@
       '</div>' +
 
       '<div class="kpi-strip no-print">' +
-        '<div class="kpi-box ok"><div class="kpi-lbl">AULAS NA TURMA</div><div class="kpi-val">' + preenchidas + '<span style="font-size:11.5px;font-weight:600;"> / 35</span></div></div>' +
-        '<div class="kpi-box ok"><div class="kpi-lbl">TOTAL NA ESCOLA</div><div class="kpi-val">' + totalAloc + '<span style="font-size:11.5px;font-weight:600;"> / 420</span></div></div>' +
-        '<div class="kpi-box ' + (choques > 0 || totalViolacoes > 0 ? 'err' : 'ok') + '"><div class="kpi-lbl">CHOQUES / BLOQUEIOS</div><div class="kpi-val" style="color:' + (choques > 0 || totalViolacoes > 0 ? 'var(--danger-700)' : 'var(--accent-700)') + ';">' + (choques + totalViolacoes) + '</div></div>' +
-        '<div class="kpi-box ' + (totalExcJan > 0 ? 'warn' : 'ok') + '"><div class="kpi-lbl">JANELAS ACIMA DO LIMITE</div><div class="kpi-val" style="color:' + (totalExcJan > 0 ? 'var(--terra-700)' : 'var(--accent-700)') + ';">' + totalExcJan + '</div></div>' +
+        '<div class="kpi-box ok"><div class="kpi-lbl">AULAS NA TURMA</div><div class="kpi-val"><span>' + preenchidas + '<span style="font-size:11.5px;font-weight:600;"> / 35</span></span></div></div>' +
+        '<div class="kpi-box ok"><div class="kpi-lbl">TOTAL NA ESCOLA</div><div class="kpi-val"><span>' + totalAloc + '<span style="font-size:11.5px;font-weight:600;"> / 420</span></span></div></div>' +
+        '<div class="kpi-box ' + (issueCount > 0 ? 'err clickable' : 'ok') + '"' + (issueCount > 0 ? ' onclick="window.orgOpenIssuesModal()" title="Clique para ver onde está o choque ou bloqueio e ir direto ao horário"' : '') + '>' +
+          '<div class="kpi-lbl">CHOQUES / BLOQUEIOS</div>' +
+          '<div class="kpi-val" style="color:' + (issueCount > 0 ? 'var(--danger-700)' : 'var(--accent-700)') + ';"><span>' + issueCount + '</span>' + (issueCount > 0 ? '<span class="kpi-hint">Localizar →</span>' : '') + '</div>' +
+        '</div>' +
+        '<div class="kpi-box ' + (totalExcJan > 0 ? 'warn clickable' : 'ok') + '"' + (totalExcJan > 0 ? ' onclick="window.orgSetView(\'prof\')" title="Clique para ver no resumo por professor"' : '') + '>' +
+          '<div class="kpi-lbl">JANELAS ACIMA DO LIMITE</div>' +
+          '<div class="kpi-val" style="color:' + (totalExcJan > 0 ? 'var(--terra-700)' : 'var(--accent-700)') + ';"><span>' + totalExcJan + '</span>' + (totalExcJan > 0 ? '<span class="kpi-hint" style="color:var(--terra-700);">Ver →</span>' : '') + '</div>' +
+        '</div>' +
       '</div>' +
 
       bannerHtml +
@@ -1867,6 +1967,79 @@
 
   window.orgCloseCellModal = function () { document.getElementById('cellModal').classList.remove('open'); };
 
+  window.orgOpenIssuesModal = function () {
+    const issues = collectAllIssues();
+    if (!issues.length) {
+      showToast('Nenhum choque ou bloqueio encontrado na grade!');
+      return;
+    }
+
+    document.getElementById('cellModalTitle').textContent = 'CHOQUES E BLOQUEIOS (' + issues.length + ')';
+    document.getElementById('cellModalBody').innerHTML =
+      '<div style="font-size:12px;color:var(--muted);">Clique em um item abaixo para ir diretamente à turma e ao horário onde ocorre o problema:</div>' +
+      '<div class="issue-list">' +
+        issues.map(function (it) {
+          const isChoque = it.kind === 'choque';
+          const badge = isChoque ? '<span class="badge badge-danger">Choque de horário</span>' : '<span class="badge badge-terra">Bloqueio de ficha</span>';
+          const jumpBtns = isChoque
+            ? TURMAS.filter(function (t2) {
+                const e2 = state.grade[t2.id + '_' + it.diaId + '_' + it.slotIdx];
+                return e2 && e2.profId === it.profId;
+              }).map(function (t2) {
+                return '<button type="button" class="btn btn-primary btn-sm" onclick="window.orgGoToIssue(\'' + t2.id + '\',\'' + it.diaId + '\',' + it.slotIdx + ',false)">Ir para ' + esc(t2.nome) + ' →</button>';
+              }).join('')
+            : '<button type="button" class="btn btn-primary btn-sm" onclick="window.orgGoToIssue(\'' + it.turmaId + '\',\'' + it.diaId + '\',' + it.slotIdx + ',false)">Ir para ' + esc(it.turmaNome) + ' →</button>';
+
+          return (
+            '<div class="issue-item">' +
+              '<div class="row-between">' +
+                badge +
+                '<strong style="font-size:11.5px;color:var(--blue-900);">' + esc(it.diaLabel + ' • ' + it.slotLabel + ' (' + it.slotTime + ')') + '</strong>' +
+              '</div>' +
+              '<div class="issue-meta">' +
+                '<strong>' + esc(it.profNome) + '</strong> — ' + esc(it.disciplina) + '<br />' +
+                '<span style="color:var(--danger-700);font-weight:700;">' + esc(it.motivo) + '</span>' +
+              '</div>' +
+              '<div class="row" style="gap:6px;">' +
+                jumpBtns +
+                '<button type="button" class="btn btn-sm" onclick="window.orgGoToIssue(\'' + it.turmaId + '\',\'' + it.diaId + '\',' + it.slotIdx + ',true)">Ajustar agora</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('') +
+      '</div>';
+
+    document.getElementById('cellModalFoot').innerHTML =
+      '<button type="button" class="btn btn-sm" onclick="window.orgCloseCellModal()">Fechar</button>';
+
+    document.getElementById('cellModal').classList.add('open');
+  };
+
+  window.orgGoToIssue = function (turmaId, diaId, slotIdx, openEditor) {
+    const key = turmaId + '_' + diaId + '_' + slotIdx;
+    const turma = TURMAS.find(function (t) { return t.id === turmaId; });
+    const dia = DIAS.find(function (d) { return d.id === diaId; });
+    const slot = SLOTS[slotIdx];
+
+    ui.view = 'turma';
+    ui.turmaId = turmaId;
+    ui.focusCellKey = key;
+    window.orgCloseCellModal();
+    renderAll();
+
+    if (typeof document.querySelector === 'function') {
+      const cellEl = document.querySelector('[data-cell-key="' + key + '"]');
+      if (cellEl && typeof cellEl.scrollIntoView === 'function') {
+        cellEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    showToast('Direcionado para ' + (turma ? turma.nome : turmaId) + ' • ' + (dia ? dia.label : diaId) + ' • ' + (slot ? slot.label : ''), 'warn');
+    if (openEditor && allProfsDone()) {
+      window.orgOpenCellModal(turmaId, diaId, slotIdx);
+    }
+  };
+
   window.orgSaveCell = function (turmaId, diaId, slotIdx) {
     const key = turmaId + '_' + diaId + '_' + slotIdx;
     const pid = document.getElementById('cmProf').value;
@@ -1905,6 +2078,7 @@
       }
       state.grade[key] = { profId: pid, disciplina: disc };
     }
+    ui.focusCellKey = null;
     saveState();
     window.orgCloseCellModal();
     renderAll();
@@ -1913,6 +2087,7 @@
 
   window.orgClearCell = function (key) {
     delete state.grade[key];
+    ui.focusCellKey = null;
     saveState();
     window.orgCloseCellModal();
     renderAll();
