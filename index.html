@@ -119,6 +119,12 @@
     .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12); }
     .sugg-chip { border: 1px dashed var(--accent-bd); background: #ffffff; color: var(--blue-900); border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: left; }
     .sugg-chip:hover { background: var(--accent-50); border-color: var(--accent); }
+    .ajuste-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+    .impact-box { background: #f8faff; border: 1.5px solid var(--accent-bd); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
+    .impact-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .impact-kpi { background: #ffffff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; text-align: center; }
+    .impact-kpi strong { display: block; font-size: 14px; color: var(--blue-900); }
+    .impact-kpi span { font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
 
     .card {
       background: var(--card);
@@ -388,7 +394,10 @@
         <button type="button" id="btnRefazerTop" class="btn btn-refazer" onclick="window.orgRefazerHorarios()" disabled>↻ Refazer horários</button>
       </div>
       <div class="row-between no-print" style="margin-bottom:10px;">
-        <button type="button" class="btn btn-sm" onclick="window.orgClearGrade()">Limpar grade</button>
+        <div class="row" style="gap:6px;">
+          <button type="button" class="btn btn-sm" onclick="window.orgClearGrade()">Limpar grade</button>
+          <button type="button" id="btnAjusteEsp" class="btn btn-sm" style="border-color:var(--accent-bd);color:var(--blue-900);background:var(--accent-50);" onclick="window.orgOpenAjusteEspecificoModal()">⚙ Ajuste específico</button>
+        </div>
         <span id="refazerInfo" style="font-size:11.5px;color:var(--muted);"></span>
       </div>
 
@@ -4648,6 +4657,591 @@
     renderAll();
     window.orgOpenTurmasModal();
     showToast('Turmas padrão restauradas (12 turmas • 420 aulas).');
+  };
+
+
+  /* =========================================================================
+     AJUSTE ESPECÍFICO (SUBSTITUIÇÃO DE DOCENTE + REENCAIXE MÍNIMO CIRÚRGICO)
+     ========================================================================= */
+  const ajusteState = {
+    tab: 'reencaixe',
+    profSairId: '',
+    profEntrarId: '__NOVO__',
+    novoNome: '',
+    reencaixeProfId: '__ALL__',
+    preview: null,
+    lastBackup: null
+  };
+
+  function keyToParts(key) {
+    const u2 = key.lastIndexOf('_');
+    const u1 = key.lastIndexOf('_', u2 - 1);
+    return {
+      turmaId: key.slice(0, u1),
+      diaId: key.slice(u1 + 1, u2),
+      slotIdx: Number(key.slice(u2 + 1))
+    };
+  }
+
+  function formatCoordShort(turmaId, diaId, slotIdx) {
+    const t = TURMAS.find(function (x) { return x.id === turmaId; });
+    const d = DIAS.find(function (x) { return x.id === diaId; });
+    const sl = SLOTS[slotIdx];
+    return (t ? t.nome : turmaId) + ' • ' + (d ? d.curto : diaId) + ' ' + (sl ? sl.label : ('#' + slotIdx));
+  }
+
+  function collectProblemKeysForSurgical(gradeObj, filterProfId) {
+    const list = [];
+    const seen = {};
+    function addKey(k, reason) {
+      if (seen[k]) return;
+      seen[k] = true;
+      list.push({ key: k, reason: reason });
+    }
+
+    // 1) Bloqueios de ficha/observação especial e choques de horário
+    Object.keys(gradeObj).forEach(function (k) {
+      const e = gradeObj[k];
+      if (!e || !e.profId) return;
+      if (filterProfId && filterProfId !== '__ALL__' && e.profId !== filterProfId) return;
+      const pts = keyToParts(k);
+      const prof = state.professores.find(function (p) { return p.id === e.profId; });
+      if (!prof) { addKey(k, 'Professor não encontrado'); return; }
+      const unav = getProfUnavailReason(prof, pts.diaId, pts.slotIdx);
+      if (unav) { addKey(k, unav); return; }
+      const conf = findConflict(pts.turmaId, pts.diaId, pts.slotIdx, prof.id, gradeObj);
+      if (conf) { addKey(k, 'Choque de horário com ' + conf.nome); return; }
+    });
+
+    // 2) Excesso de aulas acima do teto semanal (ex.: redução de carga horária)
+    state.professores.forEach(function (p) {
+      if (filterProfId && filterProfId !== '__ALL__' && p.id !== filterProfId) return;
+      if (p.apoio) return;
+      const m = calcProfMetrics(p, gradeObj);
+      const hardMax = getProfHardMax(p);
+      if (m.total > hardMax) {
+        let excess = m.total - hardMax;
+        const pKeys = Object.keys(gradeObj).filter(function (k) {
+          return gradeObj[k] && gradeObj[k].profId === p.id && !seen[k];
+        });
+        for (let i = 0; i < pKeys.length && excess > 0; i++) {
+          addKey(pKeys[i], 'Excede o teto semanal (' + m.total + '/' + hardMax + ')');
+          excess--;
+        }
+      }
+    });
+
+    // 3) Mais de 3 aulas/dia do mesmo professor na mesma turma
+    TURMAS.forEach(function (t) {
+      DIAS.forEach(function (d) {
+        const slotsT = SLOTS.filter(function (s) { return s.jornada === t.jornada; });
+        const byProf = {};
+        slotsT.forEach(function (s) {
+          const k = t.id + '_' + d.id + '_' + s.idx;
+          const e = gradeObj[k];
+          if (!e || !e.profId) return;
+          if (filterProfId && filterProfId !== '__ALL__' && e.profId !== filterProfId) return;
+          if (!byProf[e.profId]) byProf[e.profId] = [];
+          byProf[e.profId].push(k);
+        });
+        Object.keys(byProf).forEach(function (pid) {
+          if (byProf[pid].length > 3) {
+            for (let i = 3; i < byProf[pid].length; i++) {
+              addKey(byProf[pid][i], 'Mais de 3 aulas no mesmo dia na turma');
+            }
+          }
+        });
+      });
+    });
+
+    return list;
+  }
+
+  function runSurgicalRefit(baseGrade, filterProfId, extraProfObj) {
+    const work = clone(baseGrade);
+    const profList = extraProfObj ? state.professores.concat([extraProfObj]) : state.professores;
+    function findProfById(pid) { return profList.find(function (x) { return x.id === pid; }); }
+
+    const probs = collectProblemKeysForSurgical(work, filterProfId);
+    const actions = [];
+    const unresolved = [];
+
+    probs.forEach(function (pr) {
+      const k = pr.key;
+      const e = work[k];
+      if (!e) return;
+      const pts = keyToParts(k);
+      const turma = TURMAS.find(function (t) { return t.id === pts.turmaId; });
+      const prof = findProfById(e.profId);
+      if (!turma || !prof) return;
+
+      // Re-check if previous step already solved this key
+      const stillUnav = getProfUnavailReason(prof, pts.diaId, pts.slotIdx);
+      const stillConf = findConflict(pts.turmaId, pts.diaId, pts.slotIdx, prof.id, work);
+      const curM = calcProfMetrics(prof, work);
+      const stillOverMax = !prof.apoio && curM.total > getProfHardMax(prof);
+      const stillOver3 = countProfInTurmaDay(work, pts.turmaId, pts.diaId, prof.id) > 3;
+      if (!stillUnav && !stillConf && !stillOverMax && !stillOver3) return;
+
+      const slotsT = SLOTS.filter(function (s) { return s.jornada === turma.jornada; });
+      let solved = false;
+
+      // NÍVEL 0 (se excedeu carga máxima): ceder a aula na mesma célula para colega habilitado (impacto 0 nos horários!)
+      function tryReassignSameCell() {
+        const alts = profList.filter(function (q) {
+          if (q.id === prof.id) return false;
+          if (!profAllowsJornada(q, turma.jornada) || !profTeachesDisc(q, e.disciplina)) return false;
+          const mq = calcProfMetrics(q, work);
+          if (!q.apoio && mq.total + 1 > getProfHardMax(q)) return false;
+          if (isProfUnavailableAt(q, pts.diaId, pts.slotIdx)) return false;
+          if (findConflict(pts.turmaId, pts.diaId, pts.slotIdx, q.id, work)) return false;
+          return true;
+        }).sort(function (a, b) {
+          const ma = calcProfMetrics(a, work), mb = calcProfMetrics(b, work);
+          const na = (!ma.isApoio && ma.total < ma.min) ? 100 : (a.apoio ? 40 : 0);
+          const nb = (!mb.isApoio && mb.total < mb.min) ? 100 : (b.apoio ? 40 : 0);
+          return (nb + (getProfHardMax(b) - mb.total)) - (na + (getProfHardMax(a) - ma.total));
+        });
+
+        for (let i = 0; i < alts.length; i++) {
+          const q = alts[i];
+          const oldEntry = work[k];
+          work[k] = { disciplina: e.disciplina, profId: q.id };
+          const okQ = !calcProfMetrics(q, work).excedeuJanelas &&
+            countProfInTurmaDay(work, turma.id, pts.diaId, q.id) <= 3 &&
+            maxConsecInTurmaDay(work, turma.id, pts.diaId, q.id, null) <= 3;
+          if (okQ) {
+            actions.push({
+              level: 'Cessão no mesmo horário (0 trocas)',
+              desc: formatCoordShort(pts.turmaId, pts.diaId, pts.slotIdx) + ' (' + e.disciplina + '): ' + prof.nome + ' → ' + q.nome
+            });
+            return true;
+          }
+          work[k] = oldEntry;
+        }
+        return false;
+      }
+
+      if (stillOverMax) {
+        if (tryReassignSameCell()) { solved = true; }
+      }
+
+      // NÍVEL 1: mover para horário vazio na mesma turma (0 colegas afetados)
+      if (!solved && !stillOverMax) {
+        delete work[k];
+        for (let di = 0; di < DIAS.length && !solved; di++) {
+          const d = DIAS[di];
+          for (let si = 0; si < slotsT.length && !solved; si++) {
+            const sl = slotsT[si];
+            const k2 = turma.id + '_' + d.id + '_' + sl.idx;
+            if (k2 === k || work[k2]) continue;
+            if (isProfUnavailableAt(prof, d.id, sl.idx) || hasProfSlotAt(work, prof.id, d.id, sl.idx)) continue;
+            work[k2] = { disciplina: e.disciplina, profId: prof.id };
+            const ok = !calcProfMetrics(prof, work).excedeuJanelas &&
+              countProfInTurmaDay(work, turma.id, d.id, prof.id) <= 3 &&
+              maxConsecInTurmaDay(work, turma.id, d.id, prof.id, null) <= 3;
+            if (ok) {
+              solved = true;
+              actions.push({
+                level: 'Movido na mesma turma (0 colegas)',
+                desc: prof.nome + ' (' + e.disciplina + '): ' + formatCoordShort(pts.turmaId, pts.diaId, pts.slotIdx) + ' → ' + formatCoordShort(turma.id, d.id, sl.idx)
+              });
+            } else {
+              delete work[k2];
+            }
+          }
+        }
+        if (!solved) work[k] = e;
+      }
+
+      // NÍVEL 2: troca interna 1-para-1 na mesma turma (apenas 1 colega e 1 turma tocados)
+      if (!solved && !stillOverMax) {
+        let bestSwap = null;
+        let bestSwapScore = 99999;
+
+        for (let di = 0; di < DIAS.length; di++) {
+          const d = DIAS[di];
+          for (let si = 0; si < slotsT.length; si++) {
+            const sl = slotsT[si];
+            const k2 = turma.id + '_' + d.id + '_' + sl.idx;
+            if (k2 === k) continue;
+            const e2 = work[k2];
+            if (!e2 || e2.profId === prof.id) continue;
+            const p2 = findProfById(e2.profId);
+            if (!p2) continue;
+
+            if (isProfUnavailableAt(prof, d.id, sl.idx) || findConflict(turma.id, d.id, sl.idx, prof.id, work)) continue;
+            if (isProfUnavailableAt(p2, pts.diaId, pts.slotIdx) || findConflict(turma.id, pts.diaId, pts.slotIdx, p2.id, work)) continue;
+
+            work[k] = e2;
+            work[k2] = e;
+
+            const mP = calcProfMetrics(prof, work);
+            const m2 = calcProfMetrics(p2, work);
+            const okP = !mP.excedeuJanelas && countProfInTurmaDay(work, turma.id, d.id, prof.id) <= 3 && maxConsecInTurmaDay(work, turma.id, d.id, prof.id, null) <= 3;
+            const ok2 = !m2.excedeuJanelas && countProfInTurmaDay(work, turma.id, pts.diaId, p2.id) <= 3 && maxConsecInTurmaDay(work, turma.id, pts.diaId, p2.id, null) <= 3;
+
+            if (okP && ok2) {
+              const sc = countSplitPenaltyInDay(work, turma, d.id) + countSplitPenaltyInDay(work, turma, pts.diaId) + mP.janelas + m2.janelas;
+              if (sc < bestSwapScore) {
+                bestSwapScore = sc;
+                bestSwap = { k2: k2, e2: e2, p2: p2, diaId: d.id, slotIdx: sl.idx };
+              }
+            }
+            work[k] = e;
+            work[k2] = e2;
+          }
+        }
+
+        if (bestSwap) {
+          work[k] = bestSwap.e2;
+          work[bestSwap.k2] = e;
+          solved = true;
+          actions.push({
+            level: 'Troca interna na mesma turma (1 colega)',
+            desc: turma.nome + ': ' + prof.nome + ' (' + e.disciplina + ', ' + formatCoordShort(turma.id, pts.diaId, pts.slotIdx).split(' • ')[1] + ') ⇄ ' + bestSwap.p2.nome + ' (' + bestSwap.e2.disciplina + ', ' + formatCoordShort(turma.id, bestSwap.diaId, bestSwap.slotIdx).split(' • ')[1] + ')'
+          });
+        }
+      }
+
+      // NÍVEL 3: cessão da aula na mesma célula para outro professor habilitado
+      if (!solved) {
+        if (tryReassignSameCell()) { solved = true; }
+      }
+
+      if (!solved) {
+        unresolved.push({ key: k, profNome: prof.nome, disc: e.disciplina, coord: formatCoordShort(pts.turmaId, pts.diaId, pts.slotIdx), reason: pr.reason });
+      }
+    });
+
+    // Calcula resumo exato de impacto comparando baseGrade vs work
+    const allKeys = {};
+    Object.keys(baseGrade).forEach(function (k) { allKeys[k] = true; });
+    Object.keys(work).forEach(function (k) { allKeys[k] = true; });
+    let changedCells = 0;
+    let untouchedCells = 0;
+    const affectedTurmas = {};
+    const affectedProfs = {};
+
+    Object.keys(allKeys).forEach(function (k) {
+      const a = baseGrade[k];
+      const b = work[k];
+      const same = a && b && a.profId === b.profId && a.disciplina === b.disciplina;
+      if (same) {
+        untouchedCells++;
+      } else {
+        changedCells++;
+        const pts = keyToParts(k);
+        const t = TURMAS.find(function (x) { return x.id === pts.turmaId; });
+        if (t) affectedTurmas[t.id] = t.nome;
+        if (a && a.profId) {
+          const pa = findProfById(a.profId);
+          if (pa) affectedProfs[pa.id] = pa.nome;
+        }
+        if (b && b.profId) {
+          const pb = findProfById(b.profId);
+          if (pb) affectedProfs[pb.id] = pb.nome;
+        }
+      }
+    });
+
+    return {
+      newGrade: work,
+      actions: actions,
+      unresolved: unresolved,
+      changedCells: changedCells,
+      untouchedCells: untouchedCells,
+      affectedTurmas: affectedTurmas,
+      affectedProfs: affectedProfs
+    };
+  }
+
+  window.orgOpenAjusteEspecificoModal = function (tabOpt) {
+    if (Object.keys(state.grade).length === 0) {
+      showToast('Gerar a grade primeiro antes de realizar um ajuste específico.', 'warn');
+      return;
+    }
+    if (tabOpt) ajusteState.tab = tabOpt;
+
+    const profsOrd = state.professores.slice().sort(function (a, b) {
+      return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR', { sensitivity: 'base' });
+    });
+    if (!ajusteState.profSairId || !state.professores.some(function (p) { return p.id === ajusteState.profSairId; })) {
+      const withLessons = profsOrd.find(function (p) { return calcProfMetrics(p).total > 0; }) || profsOrd[0];
+      ajusteState.profSairId = withLessons ? withLessons.id : '';
+    }
+
+    const probsNow = collectProblemKeysForSurgical(state.grade, '__ALL__');
+    const isSub = ajusteState.tab === 'substituir';
+
+    let bodyHtml =
+      '<div style="font-size:12px;color:var(--muted);">Alterar apenas o necessário mantendo o restante da grade intacto, com prévia exata do impacto antes de confirmar.</div>' +
+      '<div class="ajuste-tabs">' +
+        '<button type="button" class="btn btn-sm ' + (!isSub ? 'btn-primary' : '') + '" onclick="window.orgAjusteSetTab(\'reencaixe\')">Reencaixe mínimo' + (probsNow.length ? ' (' + probsNow.length + ')' : '') + '</button>' +
+        '<button type="button" class="btn btn-sm ' + (isSub ? 'btn-primary' : '') + '" onclick="window.orgAjusteSetTab(\'substituir\')">Substituir professor</button>' +
+      '</div>';
+
+    if (!isSub) {
+      bodyHtml +=
+        '<div style="background:#f8faff;border:1px solid var(--accent-bd);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;">' +
+          '<div style="font-size:11.5px;color:var(--ink);">Usar após alterar a ficha de um professor (ex.: nova restrição nas observações especiais, bloqueio de turno ou redução de carga). O sistema trava todas as demais aulas e resolve apenas os conflitos/bloqueios.</div>' +
+          '<div class="field"><label>Escopo do reencaixe</label>' +
+            '<select id="ajReencProf" onchange="window.orgAjustePatch(\'reencaixeProfId\',this.value)">' +
+              '<option value="__ALL__"' + (ajusteState.reencaixeProfId === '__ALL__' ? ' selected' : '') + '>Todos os professores com bloqueio, choque ou excesso (' + probsNow.length + ' aula(s))</option>' +
+              profsOrd.map(function (p) {
+                const cntP = collectProblemKeysForSurgical(state.grade, p.id).length;
+                return '<option value="' + esc(p.id) + '"' + (ajusteState.reencaixeProfId === p.id ? ' selected' : '') + '>' + esc(p.nome) + (cntP ? ' — ' + cntP + ' pendência(s)' : ' — sem pendências') + '</option>';
+              }).join('') +
+            '</select>' +
+          '</div>' +
+          '<div class="row" style="gap:7px;">' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="window.orgSimularReencaixeMinimo()">Simular reencaixe mínimo</button>' +
+            (ajusteState.lastBackup ? '<button type="button" class="btn btn-sm" style="color:var(--terra-700);" onclick="window.orgDesfazerUltimoAjuste()">↶ Desfazer último ajuste</button>' : '') +
+          '</div>' +
+        '</div>';
+    } else {
+      bodyHtml +=
+        '<div style="background:#f8faff;border:1px solid var(--accent-bd);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;">' +
+          '<div style="font-size:11.5px;color:var(--ink);">Transferir as aulas de quem saiu para o substituto com impacto mínimo. Se o substituto tiver restrições, o reencaixe cirúrgico ajusta apenas os horários incompatíveis.</div>' +
+          '<div class="grid-2">' +
+            '<div class="field"><label>Professor que sai</label>' +
+              '<select id="ajProfSair" onchange="window.orgAjustePatch(\'profSairId\',this.value)">' +
+                profsOrd.map(function (p) {
+                  const tot = calcProfMetrics(p).total;
+                  return '<option value="' + esc(p.id) + '"' + (ajusteState.profSairId === p.id ? ' selected' : '') + '>' + esc(p.nome) + ' (' + tot + ' aulas)</option>';
+                }).join('') +
+              '</select>' +
+            '</div>' +
+            '<div class="field"><label>Professor que entra</label>' +
+              '<select id="ajProfEntrar" onchange="window.orgAjustePatch(\'profEntrarId\',this.value)">' +
+                '<option value="__NOVO__"' + (ajusteState.profEntrarId === '__NOVO__' ? ' selected' : '') + '>+ Cadastrar novo professor agora</option>' +
+                profsOrd.filter(function (p) { return p.id !== ajusteState.profSairId; }).map(function (p) {
+                  const m = calcProfMetrics(p);
+                  return '<option value="' + esc(p.id) + '"' + (ajusteState.profEntrarId === p.id ? ' selected' : '') + '>' + esc(p.nome) + ' (' + m.total + '/' + getProfHardMax(p) + ' aulas)</option>';
+                }).join('') +
+              '</select>' +
+            '</div>' +
+          '</div>' +
+          (ajusteState.profEntrarId === '__NOVO__'
+            ? '<div class="field"><label>Nome do novo professor (herda disciplinas e carga horária de quem saiu)</label>' +
+                '<input id="ajNovoNome" type="text" placeholder="Ex.: Prof. Carlos" value="' + esc(ajusteState.novoNome || '') + '" oninput="window.orgAjustePatchSilent(\'novoNome\',this.value)" />' +
+              '</div>'
+            : '') +
+          '<div class="row" style="gap:7px;">' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="window.orgSimularSubstituicao()">Simular substituição</button>' +
+            (ajusteState.lastBackup ? '<button type="button" class="btn btn-sm" style="color:var(--terra-700);" onclick="window.orgDesfazerUltimoAjuste()">↶ Desfazer último ajuste</button>' : '') +
+          '</div>' +
+        '</div>';
+    }
+
+    // Prévia de impacto (se já simulado)
+    if (ajusteState.preview) {
+      const pv = ajusteState.preview;
+      const turmasArr = Object.values(pv.affectedTurmas);
+      const profsIds = Object.keys(pv.affectedProfs);
+
+      bodyHtml +=
+        '<div class="impact-box">' +
+          '<div class="row-between">' +
+            '<strong style="font-size:12px;color:var(--blue-900);text-transform:uppercase;">PRÉVIA DE IMPACTO — ' + esc(pv.title) + '</strong>' +
+            (pv.unresolved.length === 0
+              ? '<span class="badge badge-blue">100% resolvido</span>'
+              : '<span class="badge badge-terra">' + pv.unresolved.length + ' pendente(s)</span>') +
+          '</div>' +
+          '<div class="impact-kpis">' +
+            '<div class="impact-kpi"><strong>' + pv.changedCells + '</strong><span>Aulas alteradas</span></div>' +
+            '<div class="impact-kpi"><strong style="color:#1f7a5a;">' + pv.untouchedCells + '</strong><span>Mantidas intactas</span></div>' +
+            '<div class="impact-kpi"><strong>' + turmasArr.length + ' / ' + TURMAS.length + '</strong><span>Turmas afetadas</span></div>' +
+          '</div>' +
+          (turmasArr.length
+            ? '<div style="font-size:11.5px;"><strong>Turmas afetadas:</strong> ' + esc(turmasArr.join(', ')) + '</div>'
+            : '<div style="font-size:11.5px;color:#1f7a5a;"><strong>Nenhuma alteração necessária na grade!</strong></div>') +
+          (profsIds.length
+            ? '<div style="font-size:11.5px;"><strong>Professores afetados (para avisar no WhatsApp):</strong> ' +
+                profsIds.map(function (pid) { return esc(pv.affectedProfs[pid]); }).join(', ') +
+              '</div>'
+            : '') +
+          (pv.actions.length
+            ? '<div style="max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">' +
+                pv.actions.map(function (ac) {
+                  return '<div style="background:#ffffff;border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:11px;">' +
+                    '<strong style="color:var(--accent-700);">' + esc(ac.level) + ':</strong> ' + esc(ac.desc) +
+                  '</div>';
+                }).join('') +
+              '</div>'
+            : '') +
+          (pv.unresolved.length
+            ? '<div style="background:var(--terra-50);border:1px solid var(--terra-bd);border-radius:8px;padding:7px 9px;font-size:11px;color:var(--terra-700);">' +
+                '<strong>Não foi possível reencaixar sem mexer em mais turmas (' + pv.unresolved.length + '):</strong><br />' +
+                pv.unresolved.map(function (u) { return '• ' + esc(u.coord + ' — ' + u.profNome + ' (' + u.disc + '): ' + u.reason); }).join('<br />') +
+              '</div>'
+            : '') +
+          (pv.changedCells > 0 || pv.newProfObj
+            ? '<div class="row" style="gap:7px;margin-top:2px;">' +
+                '<button type="button" class="btn btn-green" onclick="window.orgAplicarAjusteSimulado()">✓ Confirmar e aplicar ajuste</button>' +
+              '</div>'
+            : '') +
+        '</div>';
+    }
+
+    document.getElementById('cellModalTitle').textContent = 'AJUSTE ESPECÍFICO';
+    document.getElementById('cellModalBody').innerHTML = bodyHtml;
+    document.getElementById('cellModalFoot').innerHTML =
+      '<button type="button" class="btn btn-sm" onclick="window.orgCloseCellModal()">Fechar</button>';
+    document.getElementById('cellModal').classList.add('open');
+  };
+
+  window.orgAjusteSetTab = function (tab) {
+    ajusteState.tab = tab;
+    ajusteState.preview = null;
+    window.orgOpenAjusteEspecificoModal();
+  };
+
+  window.orgAjustePatch = function (k, v) {
+    ajusteState[k] = v;
+    ajusteState.preview = null;
+    window.orgOpenAjusteEspecificoModal();
+  };
+
+  window.orgAjustePatchSilent = function (k, v) {
+    ajusteState[k] = v;
+  };
+
+  window.orgSimularReencaixeMinimo = function () {
+    const res = runSurgicalRefit(state.grade, ajusteState.reencaixeProfId, null);
+    ajusteState.preview = Object.assign({ title: 'Reencaixe mínimo', newProfObj: null }, res);
+    window.orgOpenAjusteEspecificoModal();
+  };
+
+  window.orgSimularSubstituicao = function () {
+    const sair = state.professores.find(function (p) { return p.id === ajusteState.profSairId; });
+    if (!sair) return;
+
+    const aulasSair = Object.keys(state.grade).filter(function (k) {
+      return state.grade[k] && state.grade[k].profId === sair.id;
+    });
+    if (!aulasSair.length) {
+      showToast(sair.nome + ' não possui aulas alocadas na grade atual.', 'warn');
+      return;
+    }
+
+    let entrar = null;
+    let newProfObj = null;
+    if (ajusteState.profEntrarId === '__NOVO__') {
+      const nm = String(ajusteState.novoNome || '').trim();
+      if (!nm) {
+        showToast('Informar o nome do novo professor antes de simular.', 'warn');
+        return;
+      }
+      newProfObj = clone(sair);
+      newProfObj.id = 'prof_' + Date.now();
+      newProfObj.nome = nm;
+      newProfObj.whatsapp = '';
+      newProfObj.enviosWhatsappCount = 0;
+      newProfObj.ultimoEnvioWhatsapp = null;
+      newProfObj.observacoesEspeciais = '';
+      newProfObj.mudancasProxAno = '';
+      newProfObj.indispTurnos = {};
+      newProfObj.indispHorarios = {};
+      newProfObj.confirmado = true;
+      entrar = newProfObj;
+    } else {
+      entrar = state.professores.find(function (p) { return p.id === ajusteState.profEntrarId; });
+      if (!entrar) return;
+    }
+
+    // Passo 1: transfere todas as aulas de quem saiu para o substituto mantendo os mesmos horários
+    const work = clone(state.grade);
+    aulasSair.forEach(function (k) {
+      work[k] = { disciplina: work[k].disciplina, profId: entrar.id };
+    });
+
+    // Passo 2: roda reencaixe cirúrgico apenas nas aulas que ficaram incompatíveis com o substituto
+    const refit = runSurgicalRefit(work, entrar.id, newProfObj);
+
+    // Recalcula o impacto total comparando state.grade original vs refit.newGrade
+    const allKeys = {};
+    Object.keys(state.grade).forEach(function (k) { allKeys[k] = true; });
+    Object.keys(refit.newGrade).forEach(function (k) { allKeys[k] = true; });
+    let changedCells = 0, untouchedCells = 0;
+    const affectedTurmas = {}, affectedProfs = {};
+    const profList = newProfObj ? state.professores.concat([newProfObj]) : state.professores;
+
+    Object.keys(allKeys).forEach(function (k) {
+      const a = state.grade[k], b = refit.newGrade[k];
+      if (a && b && a.profId === b.profId && a.disciplina === b.disciplina) {
+        untouchedCells++;
+      } else {
+        changedCells++;
+        const pts = keyToParts(k);
+        const t = TURMAS.find(function (x) { return x.id === pts.turmaId; });
+        if (t) affectedTurmas[t.id] = t.nome;
+        if (a && a.profId) {
+          const pa = profList.find(function (x) { return x.id === a.profId; });
+          if (pa) affectedProfs[pa.id] = pa.nome;
+        }
+        if (b && b.profId) {
+          const pb = profList.find(function (x) { return x.id === b.profId; });
+          if (pb) affectedProfs[pb.id] = pb.nome;
+        }
+      }
+    });
+
+    const summaryActions = [{
+      level: 'Transferência direta (' + aulasSair.length + ' aulas)',
+      desc: sair.nome + ' → ' + entrar.nome + ' nos mesmos horários originais'
+    }].concat(refit.actions);
+
+    ajusteState.preview = {
+      title: 'Substituir ' + sair.nome + ' por ' + entrar.nome,
+      newGrade: refit.newGrade,
+      newProfObj: newProfObj,
+      actions: summaryActions,
+      unresolved: refit.unresolved,
+      changedCells: changedCells,
+      untouchedCells: untouchedCells,
+      affectedTurmas: affectedTurmas,
+      affectedProfs: affectedProfs
+    };
+    window.orgOpenAjusteEspecificoModal();
+  };
+
+  window.orgAplicarAjusteSimulado = function () {
+    const pv = ajusteState.preview;
+    if (!pv || !pv.newGrade) return;
+
+    ajusteState.lastBackup = {
+      grade: clone(state.grade),
+      professores: clone(state.professores)
+    };
+
+    if (pv.newProfObj) {
+      state.professores.push(pv.newProfObj);
+      ui.exportProfPdfId = pv.newProfObj.id;
+      ui.exportProfWaId = pv.newProfObj.id;
+    }
+    state.grade = clone(pv.newGrade);
+    state.generatedAt = new Date().toISOString();
+    ajusteState.preview = null;
+    ajusteState.novoNome = '';
+    saveState();
+    renderAll();
+    window.orgCloseCellModal();
+
+    const turmasCnt = Object.keys(pv.affectedTurmas).length;
+    showToast('Ajuste específico aplicado: ' + pv.changedCells + ' aula(s) alterada(s) em ' + turmasCnt + ' turma(s); ' + pv.untouchedCells + ' mantidas intactas!');
+  };
+
+  window.orgDesfazerUltimoAjuste = function () {
+    if (!ajusteState.lastBackup) return;
+    state.grade = clone(ajusteState.lastBackup.grade);
+    state.professores = clone(ajusteState.lastBackup.professores);
+    ajusteState.lastBackup = null;
+    ajusteState.preview = null;
+    saveState();
+    renderAll();
+    window.orgOpenAjusteEspecificoModal();
+    showToast('Último ajuste específico desfeito: grade restaurada.', 'warn');
   };
 
   window.orgSetStep = function (step) {
