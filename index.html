@@ -16,6 +16,9 @@
       --accent-600: #2563eb;
       --accent-50: #eff6ff;
       --accent-bd: #bfdbfe;
+      --apoio-700: #6d28d9;
+      --apoio-50: #f5f3ff;
+      --apoio-bd: #ddd6fe;
       --terra-700: #9a3f26;
       --terra-600: #b85236;
       --terra-50: #fef2ee;
@@ -84,7 +87,7 @@
     .hero-sub { font-size: 12px; color: #bfdbfe; margin-top: 3px; }
 
     .workspace { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
-    @media (min-width: 1080px) { .workspace { grid-template-columns: 455px 1fr; } }
+    @media (min-width: 1080px) { .workspace { grid-template-columns: 465px 1fr; } }
 
     .card {
       background: var(--card);
@@ -134,6 +137,7 @@
       font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap;
     }
     .badge-blue { background: var(--accent-50); color: var(--accent-700); border: 1px solid var(--accent-bd); }
+    .badge-apoio { background: var(--apoio-50); color: var(--apoio-700); border: 1px solid var(--apoio-bd); }
     .badge-terra { background: var(--terra-50); color: var(--terra-700); border: 1px solid var(--terra-bd); }
     .badge-danger { background: var(--danger-50); color: var(--danger-700); border: 1px solid var(--danger-bd); }
     .badge-slate { background: var(--slate-100); color: var(--slate-700); border: 1px solid var(--slate-bd); }
@@ -157,11 +161,12 @@
     .progress-track { width: 100%; height: 10px; background: #dfe7f4; border-radius: 999px; overflow: hidden; padding: 1.5px; }
     .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blue-900), var(--accent-600)); border-radius: 999px; transition: width 0.25s ease; }
 
-    .prof-pills { display: flex; flex-wrap: wrap; gap: 5px; max-height: 138px; overflow-y: auto; padding: 2px 0; }
+    .prof-pills { display: flex; flex-wrap: wrap; gap: 5px; max-height: 145px; overflow-y: auto; padding: 2px 0; }
     .prof-pill {
       display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 9px;
       border: 1px solid var(--border); background: #f8fafe; color: var(--ink); font-size: 11.5px; font-weight: 700; cursor: pointer;
     }
+    .prof-pill.apoio-pill { border-color: var(--apoio-bd); background: var(--apoio-50); color: var(--apoio-700); }
     .prof-pill:hover { border-color: var(--accent-600); }
     .prof-pill.selected { background: var(--blue-900); border-color: var(--blue-900); color: #ffffff; }
     .prof-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--terra-600); flex-shrink: 0; }
@@ -193,6 +198,9 @@
     th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
     thead th { background: #edf2fa; color: var(--blue-900); font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
     tbody tr:last-child td { border-bottom: none; }
+    tr.row-below-min td { background: var(--terra-50); }
+    .apoio-name { color: var(--apoio-700); font-weight: 800; }
+
     .break-row td { background: var(--terra-50); color: var(--terra-700); font-weight: 700; font-size: 11px; text-align: center; padding: 5px 8px; }
     .g-cell { min-width: 118px; border-left: 1px solid #e8eef7; transition: background 0.12s; }
     .g-cell.editable { cursor: pointer; }
@@ -200,33 +208,14 @@
     .g-cell.conflict { background: var(--danger-50) !important; outline: 2px solid var(--danger-700); }
     .g-disc { font-weight: 800; color: var(--ink); font-size: 11.5px; line-height: 1.25; }
     .g-prof { font-size: 11px; color: var(--accent-700); font-weight: 700; margin-top: 2px; }
+    .g-prof.apoio-prof { color: var(--apoio-700); }
     .g-empty { color: #94a3b8; font-size: 11px; font-style: italic; }
 
-    /* PAINEL MATRIZ CURRICULAR DA TURMA */
-    .matriz-box {
-      margin-top: 13px;
-      padding: 12px 13px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #f8fafe;
-    }
-    .matriz-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
+    .matriz-box { margin-top: 13px; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--border); background: #f8fafe; }
+    .matriz-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .matriz-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 9px;
-      border-radius: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--muted);
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 8px;
+      font-size: 11px; font-weight: 700; border: 1px solid var(--border); background: #ffffff; color: var(--muted);
     }
     .matriz-pill.ok { background: var(--accent-50); border-color: var(--accent-bd); color: var(--blue-900); }
     .matriz-pill.over { background: var(--danger-50); border-color: var(--danger-bd); color: var(--danger-700); }
@@ -234,7 +223,7 @@
 
     .modal-bg { position: fixed; inset: 0; background: rgba(10, 24, 59, 0.54); z-index: 80; display: none; align-items: center; justify-content: center; padding: 14px; }
     .modal-bg.open { display: flex; }
-    .modal-box { width: 100%; max-width: 460px; background: #ffffff; border-radius: 15px; overflow: hidden; box-shadow: 0 20px 44px rgba(10, 24, 59, 0.3); }
+    .modal-box { width: 100%; max-width: 470px; background: #ffffff; border-radius: 15px; overflow: hidden; box-shadow: 0 20px 44px rgba(10, 24, 59, 0.3); }
     .modal-head { padding: 13px 16px; background: var(--bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
     .modal-head h3 { font-size: 13px; font-weight: 800; color: var(--blue-900); text-transform: uppercase; }
     .modal-body { padding: 15px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -265,8 +254,8 @@
 
   <div class="hero-bar no-print">
     <div>
-      <h1 class="hero-title">ORGANIZADOR DE HORÁRIOS — MATRIZ OFICIAL E GERAÇÃO DA GRADE</h1>
-      <p class="hero-sub">Preencha todos os campos de cada professor para liberar a geração por turma ou da escola inteira, seguindo exatamente o quantitativo semanal de cada disciplina.</p>
+      <h1 class="hero-title">ORGANIZADOR DE HORÁRIOS — MATRIZ OFICIAL E REGRAS DOCENTES</h1>
+      <p class="hero-sub">Limites de carga horária (200h: 24–26 aulas • 150h: 18–20 aulas • 2 vínculos: 42–46 aulas), professor apoio, aula atividade e bloqueio rigoroso de choques.</p>
     </div>
     <div class="row">
       <button type="button" id="btnGenerateTop" class="btn btn-generate-ready" onclick="window.orgGenerateAll()" disabled>Gerar todas as turmas</button>
@@ -299,7 +288,7 @@
       <div id="fichaWrap"></div>
     </section>
 
-    <!-- COLUNA DIREITA: GRADE POR TURMA + MATRIZ OFICIAL -->
+    <!-- COLUNA DIREITA: GRADE POR TURMA + MATRIZ + RESUMO DOCENTE -->
     <section class="card">
       <div class="row-between no-print" style="margin-bottom:10px;">
         <div class="row" style="gap:6px;">
@@ -339,14 +328,14 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'erefem_montador_refinado_v4';
+  const STORAGE_KEY = 'erefem_montador_refinado_v5';
   const DIAS = [{"id":"seg","label":"Segunda","curto":"Seg","num":1},{"id":"ter","label":"Terça","curto":"Ter","num":2},{"id":"qua","label":"Quarta","curto":"Qua","num":3},{"id":"qui","label":"Quinta","curto":"Qui","num":4},{"id":"sex","label":"Sexta","curto":"Sex","num":5}];
   const SLOTS = [{"idx":0,"jornada":1,"aula":1,"inicio":"07:00","fim":"07:50","label":"1ª aula","quebra":null},{"idx":1,"jornada":1,"aula":2,"inicio":"07:50","fim":"08:40","label":"2ª aula","quebra":null},{"idx":2,"jornada":1,"aula":3,"inicio":"08:40","fim":"09:30","label":"3ª aula","quebra":{"tipo":"Recreio (1ª jornada)","inicio":"09:30","fim":"09:45","dur":"15 min","prox":3}},{"idx":3,"jornada":1,"aula":4,"inicio":"09:45","fim":"10:35","label":"4ª aula","quebra":null},{"idx":4,"jornada":1,"aula":5,"inicio":"10:35","fim":"11:25","label":"5ª aula","quebra":null},{"idx":5,"jornada":1,"aula":6,"inicio":"11:25","fim":"12:15","label":"6ª aula","quebra":{"tipo":"Almoço","inicio":"12:15","fim":"12:45","dur":"30 min","prox":6}},{"idx":6,"jornada":1,"aula":7,"inicio":"12:45","fim":"13:35","label":"7ª aula","quebra":{"tipo":"Intervalo entre jornadas","inicio":"13:35","fim":"13:50","dur":"15 min","prox":7}},{"idx":7,"jornada":2,"aula":1,"inicio":"13:50","fim":"14:40","label":"1ª aula","quebra":null},{"idx":8,"jornada":2,"aula":2,"inicio":"14:40","fim":"15:30","label":"2ª aula","quebra":{"tipo":"Recreio (2ª jornada)","inicio":"15:30","fim":"15:45","dur":"15 min","prox":9}},{"idx":9,"jornada":2,"aula":3,"inicio":"15:45","fim":"16:35","label":"3ª aula","quebra":null},{"idx":10,"jornada":2,"aula":4,"inicio":"16:35","fim":"17:25","label":"4ª aula","quebra":null},{"idx":11,"jornada":2,"aula":5,"inicio":"17:25","fim":"18:15","label":"5ª aula","quebra":{"tipo":"Jantar","inicio":"18:15","fim":"18:45","dur":"30 min","prox":12}},{"idx":12,"jornada":2,"aula":6,"inicio":"18:45","fim":"19:35","label":"6ª aula","quebra":null},{"idx":13,"jornada":2,"aula":7,"inicio":"19:35","fim":"20:25","label":"7ª aula","quebra":null}];
   const TURMAS = [{"id":"f_6a","nome":"6º Ano A","sala":"Sala 1","jornada":1},{"id":"f_6b","nome":"6º Ano B","sala":"Sala 2","jornada":1},{"id":"f_7a","nome":"7º Ano A","sala":"Sala 3","jornada":1},{"id":"f_8a","nome":"8º Ano A","sala":"Sala 4","jornada":1},{"id":"f_9a","nome":"9º Ano A","sala":"Sala 5","jornada":1},{"id":"f_9b","nome":"9º Ano B","sala":"Sala 6","jornada":1},{"id":"m_1a","nome":"1º Ano A","sala":"Sala 4","jornada":2},{"id":"m_1b","nome":"1º Ano B","sala":"Sala 6","jornada":2},{"id":"m_2a","nome":"2º Ano A","sala":"Sala 3","jornada":2},{"id":"m_2b","nome":"2º Ano B","sala":"Sala 2","jornada":2},{"id":"m_3a","nome":"3º Ano A","sala":"Sala 1","jornada":2},{"id":"m_3b","nome":"3º Ano B","sala":"Sala 5","jornada":2}];
   const DISCIPLINAS_OFICIAIS = ["Artes","Biologia","Ciências","Ciências Humanas e Sociais","Corpo, Arte e Movimento","Cultura Digital","Educação Física","Eletiva","Estudo Orientado","Filosofia","Física","Geografia","História","História de Pernambuco","Iniciação Científica","Leitura, Arte e Movimento","Letramento Linguístico","Língua Inglesa","Língua Portuguesa","Linguagens e Ciências da Natureza","Linguagens e suas Tecnologias","Matemática","Matemática Básica","Matemática e Ciências Humanas","Matemática e suas Tecnologias","Projeto, Trabalho e Sociedade","Química","Recomposição de Matemática","Recomposição de Português","Sociologia","Tecnologia e Cidadania Digital"];
   const MATRIZ_CURRICULAR = {"f_6a":{"Língua Portuguesa":6,"Matemática":6,"Ciências":3,"Artes":2,"Língua Inglesa":2,"Recomposição de Português":2,"Recomposição de Matemática":2,"Educação Física":2,"História":2,"Geografia":2,"Leitura, Arte e Movimento":2,"Tecnologia e Cidadania Digital":2,"História de Pernambuco":1,"Eletiva":1},"f_6b":{"Língua Portuguesa":6,"Matemática":6,"Ciências":3,"Artes":2,"Língua Inglesa":2,"Recomposição de Português":2,"Recomposição de Matemática":2,"Educação Física":2,"História":2,"Geografia":2,"Leitura, Arte e Movimento":2,"Tecnologia e Cidadania Digital":2,"História de Pernambuco":1,"Eletiva":1},"f_7a":{"Língua Portuguesa":6,"Matemática":6,"Ciências":3,"Artes":2,"Língua Inglesa":2,"Recomposição de Português":2,"Recomposição de Matemática":2,"Educação Física":2,"História":2,"Geografia":2,"Leitura, Arte e Movimento":2,"Tecnologia e Cidadania Digital":2,"História de Pernambuco":1,"Eletiva":1},"f_8a":{"Língua Portuguesa":6,"Matemática":6,"Ciências":3,"Artes":2,"Língua Inglesa":2,"Recomposição de Português":2,"Recomposição de Matemática":2,"Educação Física":2,"História":2,"Geografia":2,"Iniciação Científica":2,"Tecnologia e Cidadania Digital":2,"História de Pernambuco":1,"Eletiva":1},"f_9a":{"Língua Portuguesa":6,"Matemática":6,"Ciências":3,"Artes":2,"Língua Inglesa":2,"Recomposição de Português":2,"Recomposição de Matemática":2,"Educação Física":2,"História":2,"Geografia":2,"Iniciação Científica":2,"Tecnologia e Cidadania Digital":2,"História de Pernambuco":1,"Eletiva":1},"f_9b":{"Língua Portuguesa":6,"Matemática":6,"Ciências":3,"Artes":2,"Língua Inglesa":2,"Recomposição de Português":2,"Recomposição de Matemática":2,"Educação Física":2,"História":2,"Geografia":2,"Iniciação Científica":2,"Tecnologia e Cidadania Digital":2,"História de Pernambuco":1,"Eletiva":1},"m_1a":{"Língua Portuguesa":4,"Matemática":4,"Biologia":2,"Física":2,"Geografia":2,"História":2,"Língua Inglesa":2,"Química":2,"Ciências Humanas e Sociais":2,"Linguagens e suas Tecnologias":2,"Linguagens e Ciências da Natureza":2,"Artes":1,"Educação Física":1,"Filosofia":1,"Sociologia":1,"Corpo, Arte e Movimento":1,"Cultura Digital":1,"Estudo Orientado":1,"Letramento Linguístico":1,"Matemática Básica":1},"m_1b":{"Língua Portuguesa":4,"Matemática":4,"Biologia":2,"Física":2,"Geografia":2,"História":2,"Língua Inglesa":2,"Química":2,"Ciências Humanas e Sociais":2,"Matemática e suas Tecnologias":2,"Matemática e Ciências Humanas":2,"Artes":1,"Educação Física":1,"Filosofia":1,"Sociologia":1,"Corpo, Arte e Movimento":1,"Cultura Digital":1,"Estudo Orientado":1,"Letramento Linguístico":1,"Matemática Básica":1},"m_2a":{"Língua Portuguesa":4,"Matemática":4,"Biologia":2,"Física":2,"Geografia":2,"História":2,"Língua Inglesa":2,"Química":2,"Ciências Humanas e Sociais":2,"Linguagens e suas Tecnologias":2,"Linguagens e Ciências da Natureza":2,"Artes":1,"Educação Física":1,"Filosofia":1,"Sociologia":1,"Corpo, Arte e Movimento":1,"Cultura Digital":1,"Estudo Orientado":1,"Letramento Linguístico":1,"Matemática Básica":1},"m_2b":{"Língua Portuguesa":4,"Matemática":4,"Biologia":2,"Física":2,"Geografia":2,"História":2,"Língua Inglesa":2,"Química":2,"Ciências Humanas e Sociais":2,"Matemática e suas Tecnologias":2,"Matemática e Ciências Humanas":2,"Artes":1,"Educação Física":1,"Filosofia":1,"Sociologia":1,"Corpo, Arte e Movimento":1,"Cultura Digital":1,"Estudo Orientado":1,"Letramento Linguístico":1,"Matemática Básica":1},"m_3a":{"Língua Portuguesa":4,"Matemática":4,"Biologia":2,"Física":2,"Geografia":2,"História":2,"Língua Inglesa":2,"Química":2,"Ciências Humanas e Sociais":2,"Linguagens e suas Tecnologias":2,"Linguagens e Ciências da Natureza":2,"Artes":1,"Educação Física":1,"Filosofia":1,"Sociologia":1,"Corpo, Arte e Movimento":1,"Estudo Orientado":1,"Letramento Linguístico":1,"Matemática Básica":1,"Projeto, Trabalho e Sociedade":1},"m_3b":{"Língua Portuguesa":4,"Matemática":4,"Biologia":2,"Física":2,"Geografia":2,"História":2,"Língua Inglesa":2,"Química":2,"Ciências Humanas e Sociais":2,"Matemática e suas Tecnologias":2,"Matemática e Ciências Humanas":2,"Artes":1,"Educação Física":1,"Filosofia":1,"Sociologia":1,"Corpo, Arte e Movimento":1,"Estudo Orientado":1,"Letramento Linguístico":1,"Matemática Básica":1,"Projeto, Trabalho e Sociedade":1}};
   const OFFICIAL_HINT = {"f_6a__Língua Portuguesa":"socorro","f_6a__Recomposição de Matemática":"neuma","f_6a__Geografia":"andreia","f_6a__Leitura, Arte e Movimento":"marcia","f_6a__Tecnologia e Cidadania Digital":"felipe","f_6a__Eletiva":"socorro","f_6a__Educação Física":"tamires","f_6a__Artes":"amanda","f_6a__Matemática":"ricardo","f_6a__História de Pernambuco":"adeilton","f_6a__Ciências":"arnayra","f_6a__História":"adeilton","f_6a__Recomposição de Português":"socorro","f_6a__Língua Inglesa":"lucas","f_6b__História":"adeilton","f_6b__Artes":"adriana","f_6b__Língua Portuguesa":"socorro","f_6b__Recomposição de Matemática":"neuma","f_6b__Leitura, Arte e Movimento":"marcia","f_6b__Eletiva":"neuma","f_6b__Geografia":"andreia","f_6b__Educação Física":"tamires","f_6b__Tecnologia e Cidadania Digital":"adriana","f_6b__Matemática":"jaiane","f_6b__Ciências":"arnayra","f_6b__História de Pernambuco":"adeilton","f_6b__Língua Inglesa":"lucas","f_6b__Recomposição de Português":"socorro","f_7a__Geografia":"andreia","f_7a__Tecnologia e Cidadania Digital":"adeilton","f_7a__Artes":"socorro","f_7a__Língua Portuguesa":"amanda","f_7a__Ciências":"debora","f_7a__Recomposição de Português":"amanda","f_7a__Leitura, Arte e Movimento":"marcia","f_7a__Língua Inglesa":"lucas","f_7a__Matemática":"jaiane","f_7a__Educação Física":"tamires","f_7a__História":"adeilton","f_7a__Recomposição de Matemática":"neuma","f_7a__História de Pernambuco":"adeilton","f_7a__Eletiva":"tamires","f_8a__Recomposição de Português":"amanda","f_8a__Geografia":"andreia","f_8a__Matemática":"jaiane","f_8a__Iniciação Científica":"neuma","f_8a__História":"adeilton","f_8a__História de Pernambuco":"adeilton","f_8a__Língua Inglesa":"lucas","f_8a__Língua Portuguesa":"amanda","f_8a__Ciências":"debora","f_8a__Recomposição de Matemática":"neuma","f_8a__Tecnologia e Cidadania Digital":"adeilton","f_8a__Artes":"andreia","f_8a__Educação Física":"tamires","f_8a__Eletiva":"ricardo","f_9a__Matemática":"jaiane","f_9a__Artes":"adriana","f_9a__Recomposição de Português":"adriana","f_9a__Eletiva":"ricardo","f_9a__Língua Portuguesa":"adriana","f_9a__História":"adeilton","f_9a__Iniciação Científica":"neuma","f_9a__História de Pernambuco":"adeilton","f_9a__Língua Inglesa":"lucas","f_9a__Ciências":"debora","f_9a__Recomposição de Matemática":"jaiane","f_9a__Geografia":"andreia","f_9a__Tecnologia e Cidadania Digital":"adeilton","f_9a__Educação Física":"tamires","f_9b__Iniciação Científica":"neuma","f_9b__Língua Portuguesa":"amanda","f_9b__História":"adeilton","f_9b__Artes":"felipe","f_9b__Ciências":"debora","f_9b__Matemática":"ricardo","f_9b__Recomposição de Português":"amanda","f_9b__Educação Física":"tamires","f_9b__Língua Inglesa":"lucas","f_9b__Recomposição de Matemática":"ricardo","f_9b__Eletiva":"ricardo","f_9b__Geografia":"andreia","f_9b__História de Pernambuco":"adeilton","f_9b__Tecnologia e Cidadania Digital":"adeilton","m_1a__Língua Inglesa":"lucas","m_1a__Língua Portuguesa":"adriana","m_1a__Letramento Linguístico":"felipe","m_1a__Matemática":"ricardo","m_1a__Matemática Básica":"neuma","m_1a__Linguagens e Ciências da Natureza":"tereza","m_1a__Linguagens e suas Tecnologias":"tamires","m_1a__Artes":"arnayra","m_1a__Educação Física":"guto","m_1a__Biologia":"debora","m_1a__Estudo Orientado":"arnayra","m_1a__História":"marcos","m_1a__Geografia":"andreia","m_1a__Sociologia":"marcia","m_1a__Filosofia":"marcia","m_1a__Química":"arnayra","m_1a__Física":"tereza","m_1a__Cultura Digital":"marcia","m_1a__Corpo, Arte e Movimento":"guto","m_1a__Ciências Humanas e Sociais":"marcia","m_1b__História":"marcos","m_1b__Matemática e Ciências Humanas":"marcia","m_1b__Língua Inglesa":"lucas","m_1b__Língua Portuguesa":"adriana","m_1b__Biologia":"debora","m_1b__Ciências Humanas e Sociais":"tereza","m_1b__Artes":"arnayra","m_1b__Letramento Linguístico":"felipe","m_1b__Estudo Orientado":"arnayra","m_1b__Física":"tereza","m_1b__Matemática":"ricardo","m_1b__Sociologia":"marcia","m_1b__Filosofia":"marcia","m_1b__Matemática Básica":"neuma","m_1b__Química":"arnayra","m_1b__Geografia":"andreia","m_1b__Cultura Digital":"marcia","m_1b__Corpo, Arte e Movimento":"guto","m_1b__Educação Física":"guto","m_1b__Matemática e suas Tecnologias":"neuma","m_2a__Ciências Humanas e Sociais":"marcia","m_2a__Matemática":"ricardo","m_2a__História":"marcos","m_2a__Letramento Linguístico":"felipe","m_2a__Física":"tereza","m_2a__Língua Inglesa":"lucas","m_2a__Estudo Orientado":"arnayra","m_2a__Biologia":"debora","m_2a__Educação Física":"guto","m_2a__Linguagens e suas Tecnologias":"adriana","m_2a__Língua Portuguesa":"felipe","m_2a__Sociologia":"marcos","m_2a__Linguagens e Ciências da Natureza":"socorro","m_2a__Química":"arnayra","m_2a__Geografia":"andreia","m_2a__Matemática Básica":"neuma","m_2a__Filosofia":"marcos","m_2a__Artes":"marcia","m_2a__Corpo, Arte e Movimento":"guto","m_2a__Cultura Digital":"marcia","m_2a__História de Pernambuco":"marcos","m_2b__Geografia":"andreia","m_2b__Língua Inglesa":"lucas","m_2b__Matemática e Ciências Humanas":"marcia","m_2b__Cultura Digital":"marcia","m_2b__Artes":"marcia","m_2b__Química":"arnayra","m_2b__Biologia":"debora","m_2b__História":"marcos","m_2b__Letramento Linguístico":"felipe","m_2b__Educação Física":"guto","m_2b__Estudo Orientado":"arnayra","m_2b__Matemática":"ricardo","m_2b__Língua Portuguesa":"felipe","m_2b__Filosofia":"marcos","m_2b__Física":"tereza","m_2b__Sociologia":"marcos","m_2b__Matemática e suas Tecnologias":"neuma","m_2b__Ciências Humanas e Sociais":"tereza","m_2b__História de Pernambuco":"marcos","m_2b__Corpo, Arte e Movimento":"guto","m_2b__Matemática Básica":"neuma","m_3a__Matemática":"ricardo","m_3a__História":"marcos","m_3a__Geografia":"andreia","m_3a__Corpo, Arte e Movimento":"tamires","m_3a__Língua Inglesa":"lucas","m_3a__Estudo Orientado":"arnayra","m_3a__Linguagens e Ciências da Natureza":"tereza","m_3a__Artes":"lucas","m_3a__Filosofia":"marcos","m_3a__Língua Portuguesa":"felipe","m_3a__Linguagens e suas Tecnologias":"adriana","m_3a__Educação Física":"guto","m_3a__Biologia":"tereza","m_3a__Química":"arnayra","m_3a__Letramento Linguístico":"felipe","m_3a__Sociologia":"marcos","m_3a__Projeto, Trabalho e Sociedade":"marcia","m_3a__Matemática Básica":"neuma","m_3a__Ciências Humanas e Sociais":"marcos","m_3a__Física":"tereza","m_3b__Língua Portuguesa":"felipe","m_3b__Geografia":"andreia","m_3b__Matemática e suas Tecnologias":"ricardo","m_3b__Artes":"lucas","m_3b__Corpo, Arte e Movimento":"tamires","m_3b__História":"marcos","m_3b__Língua Inglesa":"lucas","m_3b__Matemática":"ricardo","m_3b__Química":"arnayra","m_3b__Educação Física":"guto","m_3b__Ciências Humanas e Sociais":"tereza","m_3b__Estudo Orientado":"arnayra","m_3b__Matemática Básica":"neuma","m_3b__Biologia":"tereza","m_3b__Matemática e Ciências Humanas":"marcos","m_3b__Projeto, Trabalho e Sociedade":"marcia","m_3b__Física":"tereza","m_3b__Filosofia":"marcos","m_3b__Sociologia":"marcos","m_3b__Letramento Linguístico":"felipe"};
-  const DEFAULT_PROFS = [{"id":"lucas","nome":"Lucas","disciplinaPrincipal":"Língua Inglesa","disciplinasLecionadas":["Língua Inglesa","Artes"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["qui"],"diasPreferidos":["seg","ter","qua","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","f_8a","f_9a","f_9b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"andreia","nome":"Andréia","disciplinaPrincipal":"Geografia","disciplinasLecionadas":["Geografia","Artes"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["sex"],"diasPreferidos":["seg","ter","qui"],"turmasPreferidas":["f_6a","f_6b","f_7a","f_8a","f_9a","f_9b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"debora","nome":"Débora","disciplinaPrincipal":"Ciências","disciplinasLecionadas":["Ciências","Biologia"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["sex"],"diasPreferidos":["ter","qua"],"turmasPreferidas":["f_7a","f_8a","f_9a","f_9b","m_1a","m_1b","m_2a","m_2b"],"maxJanelas":0,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"amanda","nome":"Amanda","disciplinaPrincipal":"Língua Portuguesa","disciplinasLecionadas":["Língua Portuguesa","Artes","Recomposição de Português"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"1","diasAtividade":["qui"],"diasPreferidos":["seg","ter","qua","sex"],"turmasPreferidas":["f_6a","f_7a","f_8a","f_9b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"arnayra","nome":"Arnayra","disciplinaPrincipal":"Ciências","disciplinasLecionadas":["Ciências","Química","Artes","Estudo Orientado"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["seg"],"diasPreferidos":["ter","qua","qui"],"turmasPreferidas":["f_6a","f_6b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"felipe","nome":"Felipe","disciplinaPrincipal":"Língua Portuguesa","disciplinasLecionadas":["Língua Portuguesa","Letramento Linguístico","Tecnologia e Cidadania Digital","Artes"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["qua"],"diasPreferidos":["seg","ter","qui","sex"],"turmasPreferidas":["f_6a","f_9b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"guto","nome":"Guto","disciplinaPrincipal":"Educação Física","disciplinasLecionadas":["Educação Física","Corpo, Arte e Movimento"],"integral":false,"cargaHoraria":150,"aulasSemana":20,"aulasAtividade":4,"jornadas":"2","diasAtividade":["qui"],"diasPreferidos":["qua","sex"],"turmasPreferidas":["m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":0,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"socorro","nome":"Socorro","disciplinaPrincipal":"Língua Portuguesa","disciplinasLecionadas":["Língua Portuguesa","Artes","Eletiva","Recomposição de Português","Linguagens e Ciências da Natureza"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["qui"],"diasPreferidos":["seg","ter","qua","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","m_2a"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"jaiane","nome":"Jaiane","disciplinaPrincipal":"Matemática","disciplinasLecionadas":["Matemática","Recomposição de Matemática"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["ter"],"diasPreferidos":["seg","qua","qui","sex"],"turmasPreferidas":["f_6b","f_7a","f_8a","f_9a"],"maxJanelas":0,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"ricardo","nome":"Ricardo","disciplinaPrincipal":"Matemática","disciplinasLecionadas":["Matemática","Eletiva","Matemática e suas Tecnologias","Recomposição de Matemática"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["ter"],"diasPreferidos":["seg","qua","qui","sex"],"turmasPreferidas":["f_6a","f_8a","f_9a","f_9b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"marcos","nome":"Marcos","disciplinaPrincipal":"História","disciplinasLecionadas":["História","Filosofia","Sociologia","História de Pernambuco","Ciências Humanas e Sociais","Matemática e Ciências Humanas"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"2","diasAtividade":["qua"],"diasPreferidos":["seg","ter","qui","sex"],"turmasPreferidas":["m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"tereza","nome":"Tereza","disciplinaPrincipal":"Física","disciplinasLecionadas":["Física","Biologia","Linguagens e Ciências da Natureza","Ciências Humanas e Sociais"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"2","diasAtividade":["seg"],"diasPreferidos":["ter","qua","qui","sex"],"turmasPreferidas":["m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"tamires","nome":"Tamires","disciplinaPrincipal":"Educação Física","disciplinasLecionadas":["Educação Física","Eletiva","Matemática e suas Tecnologias","Linguagens e suas Tecnologias","Corpo, Arte e Movimento"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["ter"],"diasPreferidos":["seg","qua","qui","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","f_8a","f_9a","f_9b","m_1a","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"neuma","nome":"Neuma","disciplinaPrincipal":"Recomposição de Matemática","disciplinasLecionadas":["Recomposição de Matemática","Iniciação Científica","Matemática Básica","Eletiva","Matemática e suas Tecnologias","Matemática"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["qua"],"diasPreferidos":["seg","ter","qui","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","f_8a","f_9a","f_9b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"adeilton","nome":"Adeilton","disciplinaPrincipal":"História","disciplinasLecionadas":["História","História de Pernambuco","Tecnologia e Cidadania Digital"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"1","diasAtividade":["qua"],"diasPreferidos":["seg","ter","qui","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","f_8a","f_9a","f_9b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"marcia","nome":"Márcia","disciplinaPrincipal":"Leitura, Arte e Movimento","disciplinasLecionadas":["Leitura, Arte e Movimento","Filosofia","Sociologia","Ciências Humanas e Sociais","Cultura Digital","Matemática e Ciências Humanas","Artes","Projeto, Trabalho e Sociedade"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["ter"],"diasPreferidos":["seg","qua","qui","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"adriana","nome":"Adriana","disciplinaPrincipal":"Língua Portuguesa","disciplinasLecionadas":["Língua Portuguesa","Artes","Tecnologia e Cidadania Digital","Recomposição de Português","Linguagens e suas Tecnologias"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"jornadas":"ambas","diasAtividade":["qui"],"diasPreferidos":["seg","ter","qua","sex"],"turmasPreferidas":["f_6b","f_9a","m_1a","m_1b","m_2a","m_3a"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false}];
+  const DEFAULT_PROFS = [{"id":"lucas","nome":"Lucas","disciplinaPrincipal":"Língua Inglesa","disciplinasLecionadas":["Língua Inglesa","Artes"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"ambas","diasAtividade":["qui"],"diasPreferidos":["seg","ter","qua","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","f_8a","f_9a","f_9b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"andreia","nome":"Andréia","disciplinaPrincipal":"Geografia","disciplinasLecionadas":["Geografia","Artes"],"integral":false,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"ambas","diasAtividade":["sex"],"diasPreferidos":["seg","ter","qui"],"turmasPreferidas":["f_6a","f_6b","f_7a","f_8a","f_9a","f_9b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"debora","nome":"Débora","disciplinaPrincipal":"Ciências","disciplinasLecionadas":["Ciências","Biologia"],"integral":false,"cargaHoraria":150,"aulasSemana":20,"aulasAtividade":5,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"ambas","diasAtividade":["sex"],"diasPreferidos":["ter","qua"],"turmasPreferidas":["f_7a","f_8a","f_9a","f_9b","m_1a","m_1b","m_2a","m_2b"],"maxJanelas":0,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"amanda","nome":"Amanda","disciplinaPrincipal":"Língua Portuguesa","disciplinasLecionadas":["Língua Portuguesa","Artes","Recomposição de Português"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"1","diasAtividade":["qui"],"diasPreferidos":["seg","ter","qua","sex"],"turmasPreferidas":["f_6a","f_7a","f_8a","f_9b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"arnayra","nome":"Arnayra","disciplinaPrincipal":"Ciências","disciplinasLecionadas":["Ciências","Química","Artes","Estudo Orientado"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"ambas","diasAtividade":["seg"],"diasPreferidos":["ter","qua","qui"],"turmasPreferidas":["f_6a","f_6b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"felipe","nome":"Felipe","disciplinaPrincipal":"Língua Portuguesa","disciplinasLecionadas":["Língua Portuguesa","Letramento Linguístico","Tecnologia e Cidadania Digital","Artes"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"ambas","diasAtividade":["qua"],"diasPreferidos":["seg","ter","qui","sex"],"turmasPreferidas":["f_6a","f_9b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"guto","nome":"Guto","disciplinaPrincipal":"Educação Física","disciplinasLecionadas":["Educação Física","Corpo, Arte e Movimento"],"integral":false,"cargaHoraria":150,"aulasSemana":20,"aulasAtividade":5,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"2","diasAtividade":["qui"],"diasPreferidos":["qua","sex"],"turmasPreferidas":["m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":0,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"socorro","nome":"Socorro","disciplinaPrincipal":"Língua Portuguesa","disciplinasLecionadas":["Língua Portuguesa","Artes","Eletiva","Recomposição de Português","Linguagens e Ciências da Natureza"],"integral":true,"cargaHoraria":350,"aulasSemana":46,"aulasAtividade":19,"apoio":true,"permiteAulaDiaAA":false,"jornadas":"ambas","diasAtividade":["qui"],"diasPreferidos":["seg","ter","qua","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","m_2a"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"jaiane","nome":"Jaiane","disciplinaPrincipal":"Matemática","disciplinasLecionadas":["Matemática","Recomposição de Matemática"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"1","diasAtividade":["ter"],"diasPreferidos":["seg","qua","qui","sex"],"turmasPreferidas":["f_6b","f_7a","f_8a","f_9a"],"maxJanelas":0,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"ricardo","nome":"Ricardo","disciplinaPrincipal":"Matemática","disciplinasLecionadas":["Matemática","Eletiva","Matemática e suas Tecnologias","Recomposição de Matemática"],"integral":true,"cargaHoraria":350,"aulasSemana":46,"aulasAtividade":19,"apoio":false,"permiteAulaDiaAA":true,"jornadas":"ambas","diasAtividade":["ter"],"diasPreferidos":["seg","ter","qua","qui","sex"],"turmasPreferidas":["f_6a","f_8a","f_9a","f_9b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"marcos","nome":"Marcos","disciplinaPrincipal":"História","disciplinasLecionadas":["História","Filosofia","Sociologia","História de Pernambuco","Ciências Humanas e Sociais","Matemática e Ciências Humanas"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"2","diasAtividade":["qua"],"diasPreferidos":["seg","ter","qui","sex"],"turmasPreferidas":["m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"tereza","nome":"Tereza","disciplinaPrincipal":"Física","disciplinasLecionadas":["Física","Biologia","Linguagens e Ciências da Natureza","Ciências Humanas e Sociais"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"2","diasAtividade":["seg"],"diasPreferidos":["ter","qua","qui","sex"],"turmasPreferidas":["m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"tamires","nome":"Tamires","disciplinaPrincipal":"Educação Física","disciplinasLecionadas":["Educação Física","Eletiva","Matemática e suas Tecnologias","Linguagens e suas Tecnologias","Corpo, Arte e Movimento"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"ambas","diasAtividade":["ter"],"diasPreferidos":["seg","qua","qui","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","f_8a","f_9a","f_9b","m_1a","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"neuma","nome":"Neuma","disciplinaPrincipal":"Recomposição de Matemática","disciplinasLecionadas":["Recomposição de Matemática","Iniciação Científica","Matemática Básica","Eletiva","Matemática e suas Tecnologias"],"integral":false,"cargaHoraria":150,"aulasSemana":20,"aulasAtividade":5,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"ambas","diasAtividade":["qua"],"diasPreferidos":["seg","ter","qui","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","f_8a","f_9a","f_9b","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"adeilton","nome":"Adeilton","disciplinaPrincipal":"História","disciplinasLecionadas":["História","História de Pernambuco","Tecnologia e Cidadania Digital"],"integral":false,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"1","diasAtividade":["qua"],"diasPreferidos":["seg","ter","qui","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","f_8a","f_9a","f_9b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"marcia","nome":"Márcia","disciplinaPrincipal":"Leitura, Arte e Movimento","disciplinasLecionadas":["Leitura, Arte e Movimento","Filosofia","Sociologia","Ciências Humanas e Sociais","Cultura Digital","Matemática e Ciências Humanas","Artes","Projeto, Trabalho e Sociedade"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"ambas","diasAtividade":["ter"],"diasPreferidos":["seg","qua","qui","sex"],"turmasPreferidas":["f_6a","f_6b","f_7a","m_1a","m_1b","m_2a","m_2b","m_3a","m_3b"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false},{"id":"adriana","nome":"Adriana","disciplinaPrincipal":"Língua Portuguesa","disciplinasLecionadas":["Língua Portuguesa","Artes","Tecnologia e Cidadania Digital","Recomposição de Português","Linguagens e suas Tecnologias"],"integral":true,"cargaHoraria":200,"aulasSemana":26,"aulasAtividade":14,"apoio":false,"permiteAulaDiaAA":false,"jornadas":"ambas","diasAtividade":["qui"],"diasPreferidos":["seg","ter","qua","sex"],"turmasPreferidas":["f_6b","f_9a","m_1a","m_1b","m_2a","m_3a"],"maxJanelas":2,"maxGeminadas":2,"indispTurnos":{},"indispHorarios":{},"confirmado":false}];
 
   let state = null;
   const ui = {
@@ -400,15 +389,42 @@
     toastTimer = setTimeout(function () { el.className = 'toast'; }, 3500);
   }
 
+  // Exact contract limits (200h: 24-26 | 150h: 18-20 | 350h [200+150]: 42-46 | Apoio: livre!)
+  function getProfLimits(p) {
+    if (!p) return { min: 0, max: 0, aaDetail: '' };
+    const ch = Number(p.cargaHoraria) || 200;
+    let aaDetail = '';
+    if (ch === 350) {
+      aaDetail = p.integral ? '14 escola + 5 (19h)' : '7 escola + 7 livre + 5 (19h)';
+    } else if (ch === 200) {
+      aaDetail = p.integral ? '14 na escola' : '7 escola + 7 livre local';
+    } else {
+      aaDetail = '5 aulas atividade';
+    }
+
+    if (p.apoio) {
+      return { min: 0, max: 999, isApoio: true, aaDetail: aaDetail };
+    }
+    if (ch === 350) return { min: 42, max: 46, isApoio: false, aaDetail: aaDetail };
+    if (ch === 150) return { min: 18, max: 20, isApoio: false, aaDetail: aaDetail };
+    return { min: 24, max: 26, isApoio: false, aaDetail: aaDetail };
+  }
+
+  function cargaLabel(ch) {
+    const n = Number(ch);
+    if (n === 350) return '200h + 150h (2 vínculos)';
+    if (n === 150) return '150 horas';
+    return '200 horas';
+  }
+
   function isProfValid(p) {
     if (!p) return false;
     if (!String(p.nome || '').trim()) return false;
     if (!String(p.disciplinaPrincipal || '').trim()) return false;
     if (!Array.isArray(p.disciplinasLecionadas) || p.disciplinasLecionadas.length === 0) return false;
-    if (p.integral && Number(p.cargaHoraria) !== 200) return false;
-    if (Number(p.cargaHoraria) !== 200 && Number(p.cargaHoraria) !== 150) return false;
-    if (Number(p.aulasSemana) !== 26 && Number(p.aulasSemana) !== 20) return false;
-    if (Number(p.aulasAtividade) < 0) return false;
+    const ch = Number(p.cargaHoraria);
+    if (ch !== 200 && ch !== 150 && ch !== 350) return false;
+    if (p.integral && ch === 150) return false;
     if (!Array.isArray(p.diasPreferidos) || p.diasPreferidos.length === 0) return false;
     if (!Array.isArray(p.turmasPreferidas) || p.turmasPreferidas.length === 0) return false;
     return true;
@@ -429,10 +445,16 @@
     return Array.isArray(p.disciplinasLecionadas) && p.disciplinasLecionadas.indexOf(disc) !== -1;
   }
 
+  // Day of Aula Atividade blocks scheduling UNLESS permiteAulaDiaAA === true!
+  function isBlockedByAADay(p, diaId) {
+    if (!p || p.permiteAulaDiaAA) return false;
+    return Array.isArray(p.diasAtividade) && p.diasAtividade.indexOf(diaId) !== -1;
+  }
+
   function isProfUnavailableAt(p, diaId, slotIdx) {
     const j = slotIdx < 7 ? 1 : 2;
     if (!profAllowsJornada(p, j)) return true;
-    if (Array.isArray(p.diasAtividade) && p.diasAtividade.indexOf(diaId) !== -1) return true;
+    if (isBlockedByAADay(p, diaId)) return true;
     if (p.indispTurnos && p.indispTurnos[diaId + '_' + j]) return true;
     if (p.indispHorarios && p.indispHorarios[diaId + '_' + slotIdx]) return true;
     return false;
@@ -472,9 +494,19 @@
       });
     });
 
+    const lim = getProfLimits(prof);
     const maxJan = Math.min(2, Math.max(0, Number(prof.maxJanelas) || 0));
+    const abaixoMin = !lim.isApoio && total < lim.min;
+    const acimaMax = !lim.isApoio && total > lim.max;
+
     return {
       total: total,
+      min: lim.min,
+      max: lim.max,
+      isApoio: lim.isApoio,
+      aaDetail: lim.aaDetail,
+      abaixoMin: abaixoMin,
+      acimaMax: acimaMax,
       janelas: janelas,
       maxJan: maxJan,
       violacoes: violacoes,
@@ -542,8 +574,8 @@
       const done = isProfDone(p);
       const sel = p.id === ui.selectedProfId;
       return (
-        '<button type="button" class="prof-pill' + (done ? ' done' : '') + (sel ? ' selected' : '') + '" onclick="window.orgSelectProf(\'' + p.id + '\')">' +
-          '<span class="dot"></span><span>' + esc(p.nome) + '</span>' +
+        '<button type="button" class="prof-pill' + (p.apoio ? ' apoio-pill' : '') + (done ? ' done' : '') + (sel ? ' selected' : '') + '" onclick="window.orgSelectProf(\'' + p.id + '\')">' +
+          '<span class="dot"></span><span>' + esc(p.nome) + (p.apoio ? ' ★' : '') + '</span>' +
         '</button>'
       );
     }).join('');
@@ -559,6 +591,7 @@
     }
 
     const done = isProfDone(p);
+    const lim = getProfLimits(p);
     const indHorKeys = Object.keys(p.indispHorarios || {}).filter(function (k) { return p.indispHorarios[k]; });
     const turmasCompat = TURMAS.filter(function (t) { return profAllowsJornada(p, t.jornada); });
     const discOpts = DISCIPLINAS_OFICIAIS.slice();
@@ -567,14 +600,27 @@
       return (p.disciplinasLecionadas || []).indexOf(d) === -1;
     });
 
+    const aulasOpts = p.apoio
+      ? [10, 14, 18, 20, 24, 26, 30, 40, 46]
+      : Number(p.cargaHoraria) === 350
+        ? [42, 43, 44, 45, 46]
+        : Number(p.cargaHoraria) === 150
+          ? [18, 19, 20]
+          : [24, 25, 26];
+    if (aulasOpts.indexOf(Number(p.aulasSemana)) === -1) aulasOpts.push(Number(p.aulasSemana));
+    aulasOpts.sort(function (a, b) { return a - b; });
+
     wrap.innerHTML =
       '<div class="ficha-box">' +
         '<div class="row-between">' +
           '<div>' +
-            '<div style="font-size:13px;font-weight:800;color:var(--blue-900);text-transform:uppercase;">FICHA DE ' + esc(p.nome.toUpperCase() || 'NOVO PROFESSOR') + '</div>' +
-            '<div style="font-size:11px;color:var(--muted);">' + (done ? 'Ficha validada e pronta para geração.' : 'Revise os campos abaixo e clique em Confirmar ficha.') + '</div>' +
+            '<div style="font-size:13px;font-weight:800;color:' + (p.apoio ? 'var(--apoio-700)' : 'var(--blue-900)') + ';text-transform:uppercase;">FICHA DE ' + esc(p.nome.toUpperCase() || 'NOVO PROFESSOR') + '</div>' +
+            '<div style="font-size:11px;color:var(--muted);">' + (p.apoio ? 'Professor apoio — sem obrigatoriedade de limite mínimo ou máximo em sala.' : ('Faixa obrigatória: ' + lim.min + ' a ' + lim.max + ' aulas semanais • AA: ' + lim.aaDetail + '.')) + '</div>' +
           '</div>' +
-          '<span class="badge ' + (done ? 'badge-blue' : 'badge-terra') + '">' + (done ? 'Confirmada' : 'Pendente') + '</span>' +
+          '<div class="row" style="gap:5px;">' +
+            (p.apoio ? '<span class="badge badge-apoio">Apoio</span>' : '') +
+            '<span class="badge ' + (done ? 'badge-blue' : 'badge-terra') + '">' + (done ? 'Confirmada' : 'Pendente') + '</span>' +
+          '</div>' +
         '</div>' +
 
         '<div class="grid-2">' +
@@ -604,52 +650,63 @@
 
         '<div class="grid-2">' +
           '<div class="field"><label>Regime integral?</label><select onchange="window.orgPatchIntegral(this.value===\'1\')">' +
-            '<option value="1"' + (p.integral ? ' selected' : '') + '>Sim — Integral (200h)</option>' +
+            '<option value="1"' + (p.integral ? ' selected' : '') + '>Sim — Integral</option>' +
             '<option value="0"' + (!p.integral ? ' selected' : '') + '>Não — Não integral</option>' +
           '</select></div>' +
           '<div class="field"><label>Carga horária</label><select onchange="window.orgPatchCarga(Number(this.value))">' +
-            '<option value="200"' + (Number(p.cargaHoraria) === 200 ? ' selected' : '') + '>200 horas</option>' +
-            '<option value="150"' + (Number(p.cargaHoraria) === 150 ? ' selected' : '') + '>150 horas</option>' +
+            '<option value="200"' + (Number(p.cargaHoraria) === 200 ? ' selected' : '') + '>200 horas (24 a 26 aulas)</option>' +
+            '<option value="150"' + (Number(p.cargaHoraria) === 150 ? ' selected' : '') + '>150 horas (18 a 20 aulas)</option>' +
+            '<option value="350"' + (Number(p.cargaHoraria) === 350 ? ' selected' : '') + '>200h + 150h — 2 vínculos (42 a 46)</option>' +
           '</select></div>' +
         '</div>' +
 
         '<div class="grid-3">' +
           '<div class="field"><label>Aulas na semana</label><select onchange="window.orgPatchProf(\'aulasSemana\',Number(this.value))">' +
-            '<option value="26"' + (Number(p.aulasSemana) === 26 ? ' selected' : '') + '>26 aulas</option>' +
-            '<option value="20"' + (Number(p.aulasSemana) === 20 ? ' selected' : '') + '>20 aulas</option>' +
+            aulasOpts.map(function (n) {
+              return '<option value="' + n + '"' + (Number(p.aulasSemana) === n ? ' selected' : '') + '>' + n + ' aulas</option>';
+            }).join('') +
           '</select></div>' +
-          '<div class="field"><label>Aulas atividade</label><input type="number" min="0" max="20" value="' + esc(p.aulasAtividade) + '" onchange="window.orgPatchProf(\'aulasAtividade\',Math.max(0,Number(this.value)||0))" /></div>' +
+          '<div class="field"><label>Aulas atividade</label><input type="text" value="' + esc(lim.aaDetail) + '" readonly style="background:#f3f6fb;color:var(--blue-900);font-weight:700;font-size:11.5px;" /></div>' +
+          '<div class="field"><label>Professor apoio?</label><select onchange="window.orgPatchProf(\'apoio\',this.value===\'1\')">' +
+            '<option value="0"' + (!p.apoio ? ' selected' : '') + '>Não (regente)</option>' +
+            '<option value="1"' + (p.apoio ? ' selected' : '') + '>Sim (apoio)</option>' +
+          '</select></div>' +
+        '</div>' +
+
+        '<div class="grid-3">' +
           '<div class="field"><label>Jornadas</label><select onchange="window.orgPatchJornadas(this.value)">' +
             '<option value="1"' + (p.jornadas === '1' ? ' selected' : '') + '>Fundamental</option>' +
             '<option value="2"' + (p.jornadas === '2' ? ' selected' : '') + '>Médio</option>' +
             '<option value="ambas"' + (p.jornadas === 'ambas' ? ' selected' : '') + '>Fundamental e médio</option>' +
           '</select></div>' +
-        '</div>' +
-
-        '<div class="grid-2">' +
-          '<div class="field"><label>Janelas entre aulas (máx. 2)</label><select onchange="window.orgPatchProf(\'maxJanelas\',Number(this.value))">' +
+          '<div class="field"><label>Janelas (máx. 2)</label><select onchange="window.orgPatchProf(\'maxJanelas\',Number(this.value))">' +
             '<option value="0"' + (Number(p.maxJanelas) === 0 ? ' selected' : '') + '>Não aceita (0)</option>' +
             '<option value="1"' + (Number(p.maxJanelas) === 1 ? ' selected' : '') + '>Até 1 janela</option>' +
             '<option value="2"' + (Number(p.maxJanelas) === 2 ? ' selected' : '') + '>Até 2 janelas</option>' +
           '</select></div>' +
-          '<div class="field"><label>Aulas geminadas (até 3)</label><select onchange="window.orgPatchProf(\'maxGeminadas\',Number(this.value))">' +
+          '<div class="field"><label>Aulas geminadas</label><select onchange="window.orgPatchProf(\'maxGeminadas\',Number(this.value))">' +
             '<option value="1"' + (Number(p.maxGeminadas) === 1 ? ' selected' : '') + '>Isoladas (1)</option>' +
             '<option value="2"' + (Number(p.maxGeminadas) === 2 ? ' selected' : '') + '>Até 2 seguidas</option>' +
             '<option value="3"' + (Number(p.maxGeminadas) === 3 ? ' selected' : '') + '>Até 3 seguidas</option>' +
           '</select></div>' +
         '</div>' +
 
+        // Dia(s) de aula atividade + Permite aula em dia de aula atividade (SIM / NÃO)
         '<div class="sub-box">' +
-          '<div class="row-between">' +
+          '<div class="row-between" style="margin-bottom:6px;">' +
             '<div class="field"><label>Dia(s) de aula atividade (pode marcar mais de 1)</label></div>' +
             '<span style="font-size:10.5px;font-weight:700;color:var(--accent-700);">' + ((p.diasAtividade || []).length ? (p.diasAtividade.length + ' marcado(s)') : 'Nenhum') + '</span>' +
           '</div>' +
-          '<div class="row" style="margin-top:5px;gap:5px;">' +
+          '<div class="row" style="gap:5px;margin-bottom:8px;">' +
             DIAS.map(function (d) {
               const on = (p.diasAtividade || []).indexOf(d.id) !== -1;
               return '<button type="button" class="toggle-chip' + (on ? ' aa-active' : '') + '" onclick="window.orgToggleDiaAA(\'' + d.id + '\')">' + d.curto + (on ? ' ✓' : '') + '</button>';
             }).join('') +
           '</div>' +
+          '<div class="field"><label>Permite aula em dia de sua aula atividade?</label><select onchange="window.orgPatchProf(\'permiteAulaDiaAA\',this.value===\'1\')">' +
+            '<option value="0"' + (!p.permiteAulaDiaAA ? ' selected' : '') + '>Não — bloquear alocação neste dia</option>' +
+            '<option value="1"' + (p.permiteAulaDiaAA ? ' selected' : '') + '>Sim — permite alocar aula neste dia</option>' +
+          '</select></div>' +
         '</div>' +
 
         '<div class="sub-box">' +
@@ -774,31 +831,50 @@
     }
 
     if (ui.view === 'prof') {
+      let abaixoMinCnt = 0;
       const rows = state.professores.map(function (p) {
         const m = calcProfMetrics(p);
+        const showBelowMin = totalAloc > 0 && m.abaixoMin;
+        if (showBelowMin) abaixoMinCnt++;
         const aaLbl = (p.diasAtividade || []).map(function (id) {
           return (DIAS.find(function (d) { return d.id === id; }) || { curto: id }).curto;
         }).join(', ') || '—';
-        const st = isProfDone(p) ? '<span class="badge badge-blue">Confirmada</span>' : '<span class="badge badge-terra">Pendente</span>';
+
+        let statusHtml = '';
+        if (p.apoio) {
+          statusHtml = '<span class="badge badge-apoio">Professor apoio</span>';
+        } else if (m.acimaMax) {
+          statusHtml = '<span class="badge badge-danger">Acima do máx.</span>';
+        } else if (showBelowMin) {
+          statusHtml = '<span class="badge badge-terra">Abaixo do mín. (' + m.min + ')</span>';
+        } else if (totalAloc > 0) {
+          statusHtml = '<span class="badge badge-blue">Dentro da faixa</span>';
+        } else {
+          statusHtml = isProfDone(p) ? '<span class="badge badge-blue">Ficha pronta</span>' : '<span class="badge badge-slate">Pendente</span>';
+        }
+
+        const faixaTxt = p.apoio ? 'Livre (apoio)' : (m.min + '–' + m.max);
         return (
-          '<tr>' +
-            '<td><strong>' + esc(p.nome) + '</strong><br /><span style="font-size:10.5px;color:var(--muted);">' + esc(p.disciplinaPrincipal) + '</span></td>' +
-            '<td>' + p.cargaHoraria + 'h (' + (p.integral ? 'integral' : 'não integral') + ')<br /><span style="font-size:10.5px;color:var(--muted);">' + esc(jornadaText(p.jornadas)) + '</span></td>' +
-            '<td><strong>' + m.total + '/' + p.aulasSemana + '</strong></td>' +
-            '<td>' + p.aulasAtividade + 'h (' + esc(aaLbl) + ')</td>' +
+          '<tr class="' + (showBelowMin ? 'row-below-min' : '') + '">' +
+            '<td><span class="' + (p.apoio ? 'apoio-name' : '') + '" style="font-weight:800;">' + esc(p.nome) + '</span>' + (p.apoio ? ' <span class="badge badge-apoio" style="margin-left:4px;">Apoio</span>' : '') + '<br /><span style="font-size:10.5px;color:var(--muted);">' + esc(p.disciplinaPrincipal) + '</span></td>' +
+            '<td><strong>' + esc(cargaLabel(p.cargaHoraria)) + '</strong><br /><span style="font-size:10.5px;color:var(--muted);">' + (p.integral ? 'Integral' : 'Não integral') + ' • ' + esc(jornadaText(p.jornadas)) + '</span></td>' +
+            '<td><strong style="color:' + (showBelowMin ? 'var(--terra-700)' : m.acimaMax ? 'var(--danger-700)' : 'var(--blue-900)') + ';">' + m.total + '</strong> <span style="font-size:10.5px;color:var(--muted);">(' + esc(faixaTxt) + ')</span></td>' +
+            '<td>' + esc(m.aaDetail) + '<br /><span style="font-size:10.5px;color:var(--muted);">Dia(s): ' + esc(aaLbl) + (p.permiteAulaDiaAA ? ' (permite aula)' : ' (bloqueado)') + '</span></td>' +
             '<td style="color:' + (m.excedeuJanelas ? 'var(--danger-700);font-weight:800;' : 'inherit') + '">' + m.janelas + '/' + m.maxJan + '</td>' +
-            '<td>Até ' + p.maxGeminadas + '</td>' +
-            '<td>' + st + '</td>' +
+            '<td>' + statusHtml + '</td>' +
           '</tr>'
         );
       }).join('');
 
       area.innerHTML =
-        '<div style="margin-bottom:10px;">' +
-          '<h2 class="sec-title">RESUMO GERAL DOS PROFESSORES</h2>' +
-          '<div class="sec-sub">Acompanhamento de carga horária, jornadas, aulas alocadas, dias de aula atividade, janelas e geminadas.</div>' +
+        '<div class="row-between" style="margin-bottom:10px;">' +
+          '<div>' +
+            '<h2 class="sec-title">RESUMO GERAL DOS PROFESSORES</h2>' +
+            '<div class="sec-sub">Destaque automático para docentes abaixo do limite mínimo (200h: 24–26 • 150h: 18–20 • 2 vínculos: 42–46). Professores apoio aparecem destacados em roxo sem alerta de mínimo.</div>' +
+          '</div>' +
+          (abaixoMinCnt > 0 ? '<span class="badge badge-terra">' + abaixoMinCnt + ' abaixo do mínimo</span>' : '') +
         '</div>' +
-        '<div class="table-wrap"><table><thead><tr><th>PROFESSOR</th><th>CARGA / JORNADAS</th><th>ALOCADAS</th><th>AA</th><th>JANELAS</th><th>GEMINADAS</th><th>FICHA</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+        '<div class="table-wrap"><table><thead><tr><th>PROFESSOR</th><th>CARGA / REGIME</th><th>ALOCADAS (FAIXA)</th><th>AULA ATIVIDADE</th><th>JANELAS</th><th>SITUAÇÃO</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
       return;
     }
 
@@ -832,7 +908,7 @@
         rowsHtml += '<td class="g-cell' + (canEdit ? ' editable' : '') + (conf ? ' conflict' : '') + '"' + (canEdit ? ' onclick="window.orgOpenCellModal(\'' + turma.id + '\',\'' + d.id + '\',' + s.idx + ')"' : '') + '>';
         if (entry) {
           rowsHtml += '<div class="g-disc">' + esc(entry.disciplina) + '</div>';
-          rowsHtml += '<div class="g-prof">' + esc(prof ? prof.nome : entry.profId) + '</div>';
+          rowsHtml += '<div class="g-prof' + (prof && prof.apoio ? ' apoio-prof' : '') + '">' + esc(prof ? prof.nome : entry.profId) + '</div>';
           if (conf) rowsHtml += '<div style="font-size:9.5px;font-weight:800;color:var(--danger-700);margin-top:2px;">⚠ Choque: ' + esc(conf.nome) + '</div>';
         } else {
           rowsHtml += '<div class="g-empty">' + (canEdit ? '+ Ajustar' : '—') + '</div>';
@@ -851,14 +927,13 @@
           '<button type="button" class="btn btn-terra btn-sm" onclick="window.orgNextPending()">Preencher próxima ficha →</button>' +
         '</div>'
       : '<div class="turma-action-bar no-print">' +
-          '<div style="font-size:12px;color:var(--blue-900);"><strong>GERAÇÃO PELA MATRIZ OFICIAL (35 AULAS):</strong> gera o horário exato do <strong>' + esc(turma.nome) + '</strong> sem ultrapassar o quantitativo semanal de nenhuma disciplina e sem choques com outras turmas.</div>' +
+          '<div style="font-size:12px;color:var(--blue-900);"><strong>GERAÇÃO PELA MATRIZ OFICIAL (35 AULAS):</strong> respeita limite máximo de cada docente, dia de aula atividade, máximo 3 aulas/dia por turma e 0 choques.</div>' +
           '<div class="row" style="gap:6px;">' +
             '<button type="button" class="btn btn-primary btn-sm" onclick="window.orgGenerateTurma(\'' + turma.id + '\')">Gerar horário desta turma</button>' +
             (preenchidas > 0 ? '<button type="button" class="btn btn-sm" onclick="window.orgClearTurma(\'' + turma.id + '\')">Limpar esta turma</button>' : '') +
           '</div>' +
         '</div>';
 
-    // Matriz Curricular checklist for the selected turma
     const matrizPills = Object.keys(matrizTurma).map(function (disc) {
       const target = matrizTurma[disc];
       const cur = discCounts[disc] || 0;
@@ -905,7 +980,7 @@
   }
 
   /* =========================================================================
-     MOTOR DE ALOCAÇÃO RIGOROSO PELA MATRIZ CURRICULAR SEMANAL (0 CHOQUES)
+     MOTOR DE ALOCAÇÃO RIGOROSO (MATRIZ + LIMITES DE CARGA + ANTI-QUEBRA + 0 CHOQUES)
      ========================================================================= */
   function hasProfSlotAt(gradeObj, profId, diaId, slotIdx) {
     for (let i = 0; i < TURMAS.length; i++) {
@@ -934,9 +1009,18 @@
     return c;
   }
 
+  function getProfHardMax(prof) {
+    const lim = getProfLimits(prof);
+    if (lim.isApoio) return 999;
+    return Math.min(lim.max, Number(prof.aulasSemana) || lim.max);
+  }
+
   function tryPlaceDiscBlock(gradeObj, prof, turma, disciplina, len, allowSplitSameDisc) {
     const slotsT = SLOTS.filter(function (s) { return s.jornada === turma.jornada; });
     const baseM = calcProfMetrics(prof, gradeObj);
+    const hardMax = getProfHardMax(prof);
+    if (baseM.total + len > hardMax) return 0;
+
     let best = null;
     let bestScore = -99999;
 
@@ -956,7 +1040,6 @@
         const existingProfInTurmaToday = countProfInTurmaDay(gradeObj, turma.id, d.id, prof.id);
         if (existingProfInTurmaToday + len > 3) continue;
 
-        // Avoid splitting the same discipline non-contiguously on the same day!
         const existingDiscPos = [];
         const existingProfPos = [];
         slotsT.forEach(function (sl, pos) {
@@ -1000,14 +1083,14 @@
 
         let score = 0;
         if (isPrefDay) score += 35;
-        if (adjBefore || adjAfter) score += 95;
-        if (adjBefore && adjAfter) score += 60;
-        if (touchesSameDisc) score += 75;
-        score -= newJan * 80;
+        if (adjBefore || adjAfter) score += 130;
+        if (adjBefore && adjAfter) score += 80;
+        if (touchesSameDisc) score += 90;
+        score -= newJan * 240;
         score -= dayLoad * 2;
         score -= existingDiscPos.length * 18;
         score -= existingProfInTurmaToday * 16;
-        if (len >= 2) score += 40;
+        if (len >= 2) score += 45;
 
         if (score > bestScore) {
           bestScore = score;
@@ -1054,7 +1137,7 @@
     DIAS.forEach(function (d) {
       let improved = true;
       let loops = 0;
-      while (improved && loops < 20) {
+      while (improved && loops < 24) {
         improved = false;
         loops++;
         const curPen = countSplitPenaltyInDay(gradeObj, turma, d.id);
@@ -1094,24 +1177,101 @@
           }
           if (improved) break;
         }
+
+        // Also try moving a single slot a to position b (shifting intermediate slots by 1, preserving pairs!)
+        if (!improved) {
+          for (let a = 0; a < slotsT.length && !improved; a++) {
+            for (let b = 0; b < slotsT.length && !improved; b++) {
+              if (a === b || Math.abs(a - b) === 1) continue;
+              const orig = slotsT.map(function (sl) { return gradeObj[turma.id + '_' + d.id + '_' + sl.idx] || null; });
+              const moved = orig.slice();
+              const item = moved.splice(a, 1)[0];
+              moved.splice(b, 0, item);
+
+              // Check conflicts & availability for all changed positions
+              let feasible = true;
+              const touchedProfs = {};
+              for (let idx = 0; idx < slotsT.length; idx++) {
+                if (moved[idx] === orig[idx]) continue;
+                const ent = moved[idx];
+                if (!ent) continue;
+                const pr = state.professores.find(function (x) { return x.id === ent.profId; });
+                if (!pr || isProfUnavailableAt(pr, d.id, slotsT[idx].idx) || findConflict(turma.id, d.id, slotsT[idx].idx, pr.id, gradeObj)) {
+                  feasible = false;
+                  break;
+                }
+                touchedProfs[pr.id] = pr;
+              }
+              if (!feasible) continue;
+
+              for (let idx = 0; idx < slotsT.length; idx++) {
+                const k = turma.id + '_' + d.id + '_' + slotsT[idx].idx;
+                if (moved[idx]) gradeObj[k] = moved[idx]; else delete gradeObj[k];
+              }
+              const newPen = countSplitPenaltyInDay(gradeObj, turma, d.id);
+              let okAll = newPen < curPen;
+              if (okAll) {
+                for (const pid in touchedProfs) {
+                  const pr = touchedProfs[pid];
+                  if (calcProfMetrics(pr, gradeObj).excedeuJanelas || maxConsecInTurmaDay(gradeObj, turma.id, d.id, pr.id, null) > 3) {
+                    okAll = false;
+                    break;
+                  }
+                }
+              }
+              if (okAll) {
+                improved = true;
+              } else {
+                for (let idx = 0; idx < slotsT.length; idx++) {
+                  const k = turma.id + '_' + d.id + '_' + slotsT[idx].idx;
+                  if (orig[idx]) gradeObj[k] = orig[idx]; else delete gradeObj[k];
+                }
+              }
+            }
+          }
+        }
       }
     });
   }
 
+  // Reserve capacity for disciplines where a teacher is the SOLE eligible teacher in the school
+  function calcReservedExclusiveDemand(gradeObj, prof, excludeDisc) {
+    if (!prof || prof.apoio) return 0;
+    let reserved = 0;
+    TURMAS.forEach(function (t) {
+      if (!profAllowsJornada(prof, t.jornada)) return;
+      const mat = MATRIZ_CURRICULAR[t.id] || {};
+      const curCounts = countTurmaDisciplinas(t.id, gradeObj);
+      Object.keys(mat).forEach(function (d) {
+        if (d === excludeDisc) return;
+        const missing = mat[d] - (curCounts[d] || 0);
+        if (missing <= 0) return;
+        if (!profTeachesDisc(prof, d)) return;
+        const elig = state.professores.filter(function (x) {
+          return profAllowsJornada(x, t.jornada) && profTeachesDisc(x, d);
+        });
+        if (elig.length === 1 && elig[0].id === prof.id) {
+          reserved += missing;
+        }
+      });
+    });
+    return reserved;
+  }
+
   function fillSingleTurmaByMatrix(gradeObj, turma) {
     const matriz = MATRIZ_CURRICULAR[turma.id] || {};
-    // Place multi-lesson subjects (6, 4, 3, 2) BEFORE single-lesson subjects (1) so geminadas always get clean contiguous blocks!
     const itens = Object.keys(matriz).map(function (disc) {
       const elig = state.professores.filter(function (p) {
         return profAllowsJornada(p, turma.jornada) && profTeachesDisc(p, disc);
       });
       return { disc: disc, qtd: matriz[disc], eligCount: elig.length };
     }).sort(function (a, b) {
+      // Exclusive (1-teacher) subjects with >=2 lessons go first, then multi-lesson, then fewest eligible teachers
       const multiA = a.qtd >= 2 ? 1 : 0;
       const multiB = b.qtd >= 2 ? 1 : 0;
       if (multiB !== multiA) return multiB - multiA;
-      if (b.qtd !== a.qtd) return b.qtd - a.qtd;
-      return a.eligCount - b.eligCount;
+      if (a.eligCount !== b.eligCount) return a.eligCount - b.eligCount;
+      return b.qtd - a.qtd;
     });
 
     let filledTurma = 0;
@@ -1125,33 +1285,40 @@
       const candidatos = state.professores.filter(function (p) {
         return profAllowsJornada(p, turma.jornada) && profTeachesDisc(p, disc);
       }).sort(function (a, b) {
-        const hA = a.id === hintProfId ? 120 : 0;
-        const hB = b.id === hintProfId ? 120 : 0;
-        const mainA = a.disciplinaPrincipal === disc ? 25 : 0;
-        const mainB = b.disciplinaPrincipal === disc ? 25 : 0;
-        const prefA = (a.turmasPreferidas || []).indexOf(turma.id) !== -1 ? 35 : 0;
-        const prefB = (b.turmasPreferidas || []).indexOf(turma.id) !== -1 ? 35 : 0;
-        const remA = a.aulasSemana - calcProfMetrics(a, gradeObj).total;
-        const remB = b.aulasSemana - calcProfMetrics(b, gradeObj).total;
-        return (hB + mainB + prefB + remB) - (hA + mainA + prefA + remA);
+        const mA = calcProfMetrics(a, gradeObj);
+        const mB = calcProfMetrics(b, gradeObj);
+        const freeA = getProfHardMax(a) - mA.total - calcReservedExclusiveDemand(gradeObj, a, disc);
+        const freeB = getProfHardMax(b) - mB.total - calcReservedExclusiveDemand(gradeObj, b, disc);
+        const reservePenA = (!a.apoio && freeA < faltam) ? -350 : 0;
+        const reservePenB = (!b.apoio && freeB < faltam) ? -350 : 0;
+        const hA = a.id === hintProfId ? 110 : 0;
+        const hB = b.id === hintProfId ? 110 : 0;
+        const mainA = a.disciplinaPrincipal === disc ? 70 : 0;
+        const mainB = b.disciplinaPrincipal === disc ? 70 : 0;
+        const prefA = (a.turmasPreferidas || []).indexOf(turma.id) !== -1 ? 30 : 0;
+        const prefB = (b.turmasPreferidas || []).indexOf(turma.id) !== -1 ? 30 : 0;
+        const needMinA = (!mA.isApoio && mA.total < mA.min) ? (45 + (mA.min - mA.total) * 2) : 0;
+        const needMinB = (!mB.isApoio && mB.total < mB.min) ? (45 + (mB.min - mB.total) * 2) : 0;
+        const scoreA = reservePenA + hA + mainA + prefA + needMinA + Math.min(Math.max(freeA, 0), 25);
+        const scoreB = reservePenB + hB + mainB + prefB + needMinB + Math.min(Math.max(freeB, 0), 25);
+        return scoreB - scoreA;
       });
 
       for (let c = 0; c < candidatos.length && faltam > 0; c++) {
         const prof = candidatos[c];
         const maxG = Math.min(3, Math.max(1, Number(prof.maxGeminadas) || 2));
+        const reserved = candidatos.length > 1 ? calcReservedExclusiveDemand(gradeObj, prof, disc) : 0;
         let guard = 0;
         while (faltam > 0 && guard < 12) {
           guard++;
-          const remProf = prof.aulasSemana - calcProfMetrics(prof, gradeObj).total;
+          const remProf = getProfHardMax(prof) - calcProfMetrics(prof, gradeObj).total - reserved;
           if (remProf <= 0) break;
           const want = Math.min(maxG, faltam, remProf);
           let placed = 0;
-          // Pass A: Strictly contiguous (no splitting same discipline or same teacher on same day)
           for (let len = want; len >= 1; len--) {
             placed = tryPlaceDiscBlock(gradeObj, prof, turma, disc, len, false);
             if (placed > 0) break;
           }
-          // Pass B: Fallback only if impossible without split
           if (placed === 0) {
             for (let len = want; len >= 1; len--) {
               placed = tryPlaceDiscBlock(gradeObj, prof, turma, disc, len, true);
@@ -1167,12 +1334,68 @@
         }
       }
 
+      // 1-swap rescue inside the turma if a lesson couldn't fit due to a neighbor slot being occupied by another subject
+      if (faltam > 0) {
+        const slotsT = SLOTS.filter(function (s) { return s.jornada === turma.jornada; });
+        for (let c = 0; c < candidatos.length && faltam > 0; c++) {
+          const prof = candidatos[c];
+          const reserved = candidatos.length > 1 ? calcReservedExclusiveDemand(gradeObj, prof, disc) : 0;
+          while (faltam > 0) {
+            const remProf = getProfHardMax(prof) - calcProfMetrics(prof, gradeObj).total - reserved;
+            if (remProf <= 0) break;
+            let rescued = false;
+            const emptyCoords = [];
+            DIAS.forEach(function (d) {
+              slotsT.forEach(function (s) {
+                if (!gradeObj[turma.id + '_' + d.id + '_' + s.idx]) emptyCoords.push({ diaId: d.id, idx: s.idx });
+              });
+            });
+            for (let di = 0; di < DIAS.length && !rescued; di++) {
+              const d = DIAS[di];
+              for (let si = 0; si < slotsT.length && !rescued; si++) {
+                const sIdx = slotsT[si].idx;
+                const occKey = turma.id + '_' + d.id + '_' + sIdx;
+                const occ = gradeObj[occKey];
+                if (!occ || occ.profId === prof.id) continue;
+                if (isProfUnavailableAt(prof, d.id, sIdx) || hasProfSlotAt(gradeObj, prof.id, d.id, sIdx)) continue;
+                const occProf = state.professores.find(function (x) { return x.id === occ.profId; });
+                if (!occProf) continue;
+
+                for (let ei = 0; ei < emptyCoords.length && !rescued; ei++) {
+                  const ec = emptyCoords[ei];
+                  if (isProfUnavailableAt(occProf, ec.diaId, ec.idx) || hasProfSlotAt(gradeObj, occProf.id, ec.diaId, ec.idx)) continue;
+                  const empKey = turma.id + '_' + ec.diaId + '_' + ec.idx;
+
+                  gradeObj[empKey] = occ;
+                  gradeObj[occKey] = { disciplina: disc, profId: prof.id };
+
+                  const okProf = !calcProfMetrics(prof, gradeObj).excedeuJanelas &&
+                    countProfInTurmaDay(gradeObj, turma.id, d.id, prof.id) <= 3 &&
+                    maxConsecInTurmaDay(gradeObj, turma.id, d.id, prof.id, null) <= 3;
+                  const okOcc = !calcProfMetrics(occProf, gradeObj).excedeuJanelas &&
+                    countProfInTurmaDay(gradeObj, turma.id, ec.diaId, occProf.id) <= 3 &&
+                    maxConsecInTurmaDay(gradeObj, turma.id, ec.diaId, occProf.id, null) <= 3;
+
+                  if (okProf && okOcc) {
+                    rescued = true;
+                    faltam--;
+                    filledTurma++;
+                  } else {
+                    delete gradeObj[empKey];
+                    gradeObj[occKey] = occ;
+                  }
+                }
+              }
+            }
+            if (!rescued) break;
+          }
+        }
+      }
+
       if (faltam > 0) pendentesDisc.push(disc + ' (' + faltam + ')');
     });
 
-    // Eliminate any leftover splits within each day while preserving 0 conflicts & all limits!
     compactTurmaDays(gradeObj, turma);
-
     return { filled: filledTurma, pendentes: pendentesDisc };
   }
 
@@ -1295,14 +1518,13 @@
     const p = state.professores.find(function (x) { return x.id === ui.selectedProfId; });
     if (!p) return;
     p.integral = Boolean(isInt);
-    if (p.integral) {
+    if (p.integral && Number(p.cargaHoraria) === 150) {
       p.cargaHoraria = 200;
       p.aulasSemana = 26;
       p.aulasAtividade = 14;
-    } else {
-      p.cargaHoraria = 150;
+    } else if (!p.integral && Number(p.cargaHoraria) === 150) {
       p.aulasSemana = 20;
-      p.aulasAtividade = 4;
+      p.aulasAtividade = 5;
     }
     p.confirmado = false;
     saveState();
@@ -1312,14 +1534,17 @@
   window.orgPatchCarga = function (ch) {
     const p = state.professores.find(function (x) { return x.id === ui.selectedProfId; });
     if (!p) return;
-    p.cargaHoraria = ch === 150 ? 150 : 200;
+    p.cargaHoraria = ch === 350 ? 350 : ch === 150 ? 150 : 200;
     if (p.cargaHoraria === 150) {
       p.integral = false;
       p.aulasSemana = 20;
-      p.aulasAtividade = 4;
+      p.aulasAtividade = 5;
+    } else if (p.cargaHoraria === 350) {
+      p.aulasSemana = 46;
+      p.aulasAtividade = 19;
     } else {
       p.aulasSemana = 26;
-      if (p.integral) p.aulasAtividade = 14;
+      p.aulasAtividade = 14;
     }
     p.confirmado = false;
     saveState();
@@ -1464,6 +1689,8 @@
       cargaHoraria: 200,
       aulasSemana: 26,
       aulasAtividade: 14,
+      apoio: false,
+      permiteAulaDiaAA: false,
       jornadas: 'ambas',
       diasAtividade: ['qui'],
       diasPreferidos: ['seg', 'ter', 'qua', 'sex'],
@@ -1496,7 +1723,10 @@
     showToast('Professor removido.', 'warn');
   };
 
-  // Manual cell adjustment modal (enforces zero conflict + weekly matrix limit!)
+  // Manual cell adjustment modal:
+  // STRICTLY EXCLUDES from the dropdown:
+  //   1) Teachers who have diaAtividade on diaId AND permiteAulaDiaAA === false
+  //   2) Non-apoio teachers who already reached their weekly maximum (26 / 20 / 46)
   window.orgOpenCellModal = function (turmaId, diaId, slotIdx) {
     const turma = TURMAS.find(function (t) { return t.id === turmaId; });
     const dia = DIAS.find(function (d) { return d.id === diaId; });
@@ -1505,6 +1735,25 @@
     const entry = state.grade[key] || { disciplina: '', profId: '' };
     const matrizT = MATRIZ_CURRICULAR[turmaId] || {};
     const counts = countTurmaDisciplinas(turmaId);
+
+    let ocultosAA = 0;
+    let ocultosMax = 0;
+    const profsDisponiveis = state.professores.filter(function (p) {
+      if (entry.profId === p.id) return true; // always keep currently assigned teacher
+      if (isBlockedByAADay(p, diaId)) { ocultosAA++; return false; }
+      const m = calcProfMetrics(p);
+      if (!m.isApoio && m.total >= getProfHardMax(p)) { ocultosMax++; return false; }
+      return true;
+    });
+
+    const notaOcultos = (ocultosAA > 0 || ocultosMax > 0)
+      ? '<div style="font-size:11px;color:var(--muted);background:var(--accent-50);border:1px solid var(--accent-bd);border-radius:8px;padding:7px 9px;">' +
+          'Bloqueados automaticamente deste menu: ' +
+          (ocultosAA > 0 ? (ocultosAA + ' em dia de aula atividade') : '') +
+          (ocultosAA > 0 && ocultosMax > 0 ? ' • ' : '') +
+          (ocultosMax > 0 ? (ocultosMax + ' no limite máximo semanal') : '') + '.' +
+        '</div>'
+      : '';
 
     document.getElementById('cellModalTitle').textContent = (turma.nome + ' • ' + dia.label + ' (' + slot.label + ')').toUpperCase();
     document.getElementById('cellModalBody').innerHTML =
@@ -1515,15 +1764,16 @@
           return '<option value="' + esc(d) + '"' + (entry.disciplina === d ? ' selected' : '') + '>' + esc(d + ' (' + cur + '/' + lim + ' na semana)') + '</option>';
         }).join('') +
       '</select></div>' +
-      '<div class="field"><label>Professor</label><select id="cmProf">' +
+      '<div class="field"><label>Professor disponível</label><select id="cmProf">' +
         '<option value="">— Horário vago —</option>' +
-        state.professores.map(function (p) {
+        profsDisponiveis.map(function (p) {
           const conf = findConflict(turmaId, diaId, slotIdx, p.id);
-          const unav = isProfUnavailableAt(p, diaId, slotIdx);
-          const tag = conf ? ' [CHOQUE: ' + conf.nome + ']' : unav ? ' [INDISPONÍVEL / AA]' : '';
+          const m = calcProfMetrics(p);
+          const tag = conf ? ' [CHOQUE: ' + conf.nome + ']' : p.apoio ? ' [APOIO • ' + m.total + ' aulas]' : ' [' + m.total + '/' + getProfHardMax(p) + ' aulas]';
           return '<option value="' + p.id + '"' + (entry.profId === p.id ? ' selected' : '') + '>' + esc(p.nome + ' — ' + p.disciplinaPrincipal + tag) + '</option>';
         }).join('') +
-      '</select></div>';
+      '</select></div>' +
+      notaOcultos;
 
     document.getElementById('cellModalFoot').innerHTML =
       '<button type="button" class="btn btn-terra btn-sm" onclick="window.orgClearCell(\'' + key + '\')">Limpar</button>' +
@@ -1542,6 +1792,11 @@
     if (!pid) {
       delete state.grade[key];
     } else {
+      const prof = state.professores.find(function (x) { return x.id === pid; });
+      if (prof && isBlockedByAADay(prof, diaId)) {
+        showToast('Bloqueado: ' + prof.nome + ' cumpre aula atividade neste dia e não permite aulas.', 'err');
+        return;
+      }
       const conf = findConflict(turmaId, diaId, slotIdx, pid);
       if (conf) {
         showToast('Bloqueado: este professor já está alocado no ' + conf.nome + ' neste horário.', 'err');
@@ -1549,6 +1804,10 @@
       }
       const testG = clone(state.grade);
       testG[key] = { profId: pid, disciplina: disc };
+      if (prof && !prof.apoio && calcProfMetrics(prof, testG).total > getProfHardMax(prof)) {
+        showToast('Bloqueado: ' + prof.nome + ' já atingiu o limite máximo semanal (' + getProfHardMax(prof) + ' aulas).', 'err');
+        return;
+      }
       const matrizT = MATRIZ_CURRICULAR[turmaId] || {};
       const lim = matrizT[disc];
       if (lim !== undefined) {
