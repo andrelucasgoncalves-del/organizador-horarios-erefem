@@ -602,6 +602,46 @@
     renderForm();
   };
 
+  function buildCleanFichaTxt(prof, ano, enviadoEm) {
+    const indT = Object.keys(prof.indispTurnos || {}).filter(function (k) { return prof.indispTurnos[k]; });
+    const indH = Object.keys(prof.indispHorarios || {}).filter(function (k) { return prof.indispHorarios[k]; });
+    const lines = [
+      '=== FICHA DO PROFESSOR — EREFEM PEDRO PIRES FERREIRA ===',
+      'FORMATO: EREFEM_TXT_V1',
+      'ANO_LETIVO: ' + ano,
+      'ENVIADO_EM: ' + enviadoEm,
+      'ID: ' + (prof.id || ''),
+      'PROFESSOR: ' + (prof.nome || ''),
+      'WHATSAPP: ' + (prof.whatsapp || ''),
+      'DISCIPLINA_PRINCIPAL: ' + (prof.disciplinaPrincipal || ''),
+      'DISCIPLINAS: ' + (prof.disciplinasLecionadas || []).join(' | '),
+      'INTEGRAL: ' + (prof.integral ? 'SIM' : 'NAO'),
+      'CARGA_HORARIA: ' + (prof.cargaHoraria || 200),
+      'AULAS_SEMANA: ' + (prof.aulasSemana || 26),
+      'APOIO: ' + (prof.apoio ? 'SIM' : 'NAO'),
+      'JORNADAS: ' + (prof.jornadas || 'ambas'),
+      'MAX_JANELAS: ' + (prof.maxJanelas != null ? prof.maxJanelas : 2),
+      'MAX_GEMINADAS: ' + (prof.maxGeminadas != null ? prof.maxGeminadas : 2),
+      'DIAS_AA: ' + (prof.diasAtividade || []).join(','),
+      'PERMITE_AULA_AA: ' + (prof.permiteAulaDiaAA ? 'SIM' : 'NAO'),
+      'DIAS_PREFERIDOS: ' + (prof.diasPreferidos || []).join(','),
+      'TURMAS_PREFERIDAS: ' + (prof.turmasPreferidas || []).join(','),
+      'INDISP_TURNOS: ' + indT.join(','),
+      'INDISP_HORARIOS: ' + indH.join(','),
+      'MANTER_HORARIO_PROX_ANO: ' + (prof.manterHorarioProxAno ? 'SIM' : 'NAO'),
+      'MUDANCAS_PROX_ANO: ' + String(prof.mudancasProxAno || '').replace(/[\r\n]+/g, ' ; ').trim(),
+      'OBSERVACOES_ESPECIAIS: ' + String(prof.observacoesEspeciais || '').replace(/[\r\n]+/g, ' ; ').trim(),
+      '=== FIM DA FICHA ==='
+    ];
+    return lines.join('\n') + '\n';
+  }
+
+  function safeFileNome(nome) {
+    return String(nome || 'Professor')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Professor';
+  }
+
   window.fpGerarEnvio = function () {
     if (!formProf) return;
     if (!String(formProf.nome || '').trim()) {
@@ -613,63 +653,50 @@
       return;
     }
 
-    const payload = {
-      tipo: 'erefem_ficha_docente_v1',
-      versao: 1,
-      anoLetivo: anoLetivo,
-      enviadoEm: formatNowBr(),
-      professor: clone(formProf)
-    };
-    const jsonStr = JSON.stringify(payload, null, 2);
-    const compactCode = 'EREFEM-FICHA:' + encodeBase64Utf8(JSON.stringify(payload));
-    const filename = 'ficha_' + slugify(formProf.nome) + '_' + anoLetivo + '.json';
-    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const enviadoEm = formatNowBr();
+    const txtContent = buildCleanFichaTxt(formProf, anoLetivo, enviadoEm);
+    const filename = 'Ficha_' + safeFileNome(formProf.nome) + '_' + anoLetivo + '.txt';
+    const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
 
-    const waText =
-      'Olá, Gestão EREFEM! Segue a minha ficha preenchida para o horário do ano letivo ' + anoLetivo + '.\n' +
-      'Professor(a): ' + formProf.nome + '\n' +
-      'Disciplinas: ' + formProf.disciplinasLecionadas.join(', ') + '\n' +
-      'Carga: ' + formProf.cargaHoraria + 'h (' + (formProf.integral ? 'Integral' : 'Não integral') + ')\n' +
-      'Manter horário no próximo ano: ' + (formProf.manterHorarioProxAno ? 'SIM' : 'NÃO') + '\n\n' +
-      compactCode;
+    const waShortMsg =
+      'Olá, Gestão EREFEM! Segue em anexo o arquivo da minha ficha (' + filename + ') para a montagem do horário do ano letivo ' + anoLetivo + '.';
 
     const waUrl = gestaoDigits.length >= 12
-      ? ('https://wa.me/' + gestaoDigits + '?text=' + encodeURIComponent(waText))
-      : ('https://wa.me/?text=' + encodeURIComponent(waText));
+      ? ('https://wa.me/' + gestaoDigits + '?text=' + encodeURIComponent(waShortMsg))
+      : ('https://wa.me/?text=' + encodeURIComponent(waShortMsg));
 
-    lastGenerated = { blob: blob, url: url, filename: filename, waText: waText, compactCode: compactCode };
+    lastGenerated = { blob: blob, url: url, filename: filename, waUrl: waUrl, waShortMsg: waShortMsg, txtContent: txtContent };
 
     const resCard = document.getElementById('resultCard');
     resCard.style.display = 'block';
     resCard.innerHTML =
       '<div class="done-box">' +
         '<div>' +
-          '<h2 class="sec-title" style="color:#065f46;">✓ FICHA PRONTA PARA ENVIO À GESTÃO</h2>' +
-          '<div class="sec-sub" style="color:#047857;">Escolher uma das opções abaixo para enviar sua ficha. A gestão revisará e autorizará a inclusão no Organizador de Horários.</div>' +
+          '<h2 class="sec-title" style="color:#065f46;">✓ ARQUIVO DA FICHA PRONTO</h2>' +
+          '<div class="sec-sub" style="color:#047857;">Arquivo gerado: <strong>' + esc(filename) + '</strong>. Enviar este arquivo para a gestão pelo WhatsApp para aprovação no Organizador de Horários.</div>' +
         '</div>' +
         '<div class="row" style="gap:8px;">' +
-          '<a href="' + esc(waUrl) + '" target="_blank" rel="noopener" class="btn btn-wa">Enviar pelo WhatsApp</a>' +
-          '<a href="' + esc(url) + '" download="' + esc(filename) + '" class="btn btn-primary">Baixar arquivo (.json)</a>' +
-          '<button type="button" class="btn" onclick="window.fpShareFile()">Compartilhar arquivo</button>' +
-          '<button type="button" class="btn" onclick="window.fpCopyCode()">Copiar código</button>' +
+          '<button type="button" class="btn btn-wa" onclick="window.fpEnviarArquivoWhatsapp()">Enviar arquivo (.txt) pelo WhatsApp</button>' +
+          '<a href="' + esc(url) + '" download="' + esc(filename) + '" class="btn btn-primary">Baixar ' + esc(filename) + '</a>' +
         '</div>' +
-        '<div class="field">' +
-          '<label>Código da ficha (já incluído automaticamente na mensagem do WhatsApp)</label>' +
-          '<textarea class="code-box" rows="3" readonly onclick="this.select()">' + esc(compactCode) + '</textarea>' +
-        '</div>' +
+        '<div style="font-size:11px;color:#065f46;">No celular/iPad, o botão verde abre direto o compartilhamento para escolher o WhatsApp da gestão com o arquivo anexado. No computador, baixa o arquivo .txt para você anexar na conversa.</div>' +
       '</div>';
 
     if (typeof resCard.scrollIntoView === 'function') resCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    showToast('Ficha pronta! Enviar pelo WhatsApp ou baixar o arquivo .json.');
+    showToast('Arquivo ' + filename + ' pronto para envio!');
   };
 
-  window.fpShareFile = function () {
+  window.fpEnviarArquivoWhatsapp = function () {
     if (!lastGenerated) return;
     if (typeof File === 'function' && navigator && typeof navigator.canShare === 'function' && typeof navigator.share === 'function') {
-      const f = new File([lastGenerated.blob], lastGenerated.filename, { type: 'application/json' });
+      const f = new File([lastGenerated.blob], lastGenerated.filename, { type: 'text/plain' });
       if (navigator.canShare({ files: [f] })) {
-        navigator.share({ title: 'Ficha do Professor — ' + (formProf ? formProf.nome : ''), text: 'Ficha preenchida para o Organizador de Horários EREFEM.', files: [f] }).catch(function () {});
+        navigator.share({
+          title: lastGenerated.filename,
+          text: lastGenerated.waShortMsg,
+          files: [f]
+        }).catch(function () {});
         return;
       }
     }
@@ -677,18 +704,8 @@
     a.href = lastGenerated.url;
     a.download = lastGenerated.filename;
     a.click();
-    showToast('Arquivo baixado (' + lastGenerated.filename + '). Anexar no WhatsApp da gestão.', 'warn');
-  };
-
-  window.fpCopyCode = function () {
-    if (!lastGenerated) return;
-    if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      navigator.clipboard.writeText(lastGenerated.waText).then(function () {
-        showToast('Mensagem com código copiada! Colar no WhatsApp da gestão.');
-      }).catch(function () {
-        showToast('Selecionar e copiar o código acima.', 'warn');
-      });
-    }
+    if (typeof window.open === 'function') window.open(lastGenerated.waUrl, '_blank', 'noopener');
+    showToast('Arquivo ' + lastGenerated.filename + ' baixado! Anexar na conversa do WhatsApp aberta.');
   };
 
   // Init

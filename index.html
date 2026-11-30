@@ -5358,8 +5358,8 @@
     const selProf = linkFormProfSel !== '__GERAL__' ? state.professores.find(function (p) { return p.id === linkFormProfSel; }) : null;
     const url = buildTeacherFormUrl(selProf ? selProf.id : '__GERAL__');
     const waMsg = selProf
-      ? ('Olá, Professor(a) ' + selProf.nome + '! Tudo bem?\n\nPor gentileza, preencher a sua ficha de disponibilidade e preferências para a montagem do horário do ano letivo ' + ano + ' da EREFEM Pedro Pires Ferreira no link abaixo:\n' + url + '\n\nAo concluir, enviar o arquivo ou código gerado de volta por aqui. Muito obrigado!')
-      : ('Olá, professores! Tudo bem?\n\nPor gentileza, preencher a sua ficha de disponibilidade e preferências para a montagem do horário do ano letivo ' + ano + ' da EREFEM Pedro Pires Ferreira no link abaixo:\n' + url + '\n\nCada docente escolhe seu nome, preenche e envia o retorno por aqui. Muito obrigado!');
+      ? ('Olá, Professor(a) ' + selProf.nome + '! Tudo bem?\n\nPor gentileza, preencher a sua ficha de disponibilidade e preferências para a montagem do horário do ano letivo ' + ano + ' da EREFEM Pedro Pires Ferreira no link abaixo:\n' + url + '\n\nAo concluir, enviar o arquivo .txt gerado com o seu nome de volta por aqui. Muito obrigado!')
+      : ('Olá, professores! Tudo bem?\n\nPor gentileza, preencher a sua ficha de disponibilidade e preferências para a montagem do horário do ano letivo ' + ano + ' da EREFEM Pedro Pires Ferreira no link abaixo:\n' + url + '\n\nCada docente escolhe seu nome, preenche e envia o arquivo .txt gerado de volta por aqui. Muito obrigado!');
 
     const profDigits = selProf ? normalizeWhatsappDigits(selProf.whatsapp || '') : '';
     const waDirectUrl = profDigits.length >= 12
@@ -5453,6 +5453,61 @@
     const found = [];
     const text = String(rawText || '').trim();
     if (!text) return found;
+
+    // 0) Try clean human-readable .txt format (EREFEM_TXT_V1)
+    if (text.indexOf('EREFEM_TXT_V1') !== -1 || text.indexOf('PROFESSOR:') !== -1) {
+      const blocks = text.split(/=== FICHA DO PROFESSOR[^=]*===/i).map(function (b) { return b.trim(); }).filter(Boolean);
+      blocks.forEach(function (blk) {
+        const kv = {};
+        blk.split(/\r?\n/).forEach(function (ln) {
+          const ci = ln.indexOf(':');
+          if (ci === -1) return;
+          const k = ln.slice(0, ci).trim().toUpperCase();
+          const v = ln.slice(ci + 1).trim();
+          kv[k] = v;
+        });
+        if (!kv.PROFESSOR) return;
+        const toMap = function (csv) {
+          const out = {};
+          String(csv || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (k) { out[k] = true; });
+          return out;
+        };
+        const toArr = function (str, sep) {
+          return String(str || '').split(sep).map(function (x) { return x.trim(); }).filter(Boolean);
+        };
+        const obj = {
+          tipo: 'erefem_ficha_docente_v1',
+          anoLetivo: kv.ANO_LETIVO || getAnoLetivo(),
+          enviadoEm: kv.ENVIADO_EM || formatDateTimeBr(),
+          professor: {
+            id: kv.ID || '',
+            nome: kv.PROFESSOR,
+            whatsapp: kv.WHATSAPP || '',
+            disciplinaPrincipal: kv.DISCIPLINA_PRINCIPAL || '',
+            disciplinasLecionadas: toArr(kv.DISCIPLINAS, '|'),
+            integral: kv.INTEGRAL === 'SIM',
+            cargaHoraria: Number(kv.CARGA_HORARIA) || 200,
+            aulasSemana: Number(kv.AULAS_SEMANA) || 26,
+            apoio: kv.APOIO === 'SIM',
+            jornadas: kv.JORNADAS || 'ambas',
+            maxJanelas: kv.MAX_JANELAS != null && kv.MAX_JANELAS !== '' ? Number(kv.MAX_JANELAS) : 2,
+            maxGeminadas: kv.MAX_GEMINADAS != null && kv.MAX_GEMINADAS !== '' ? Number(kv.MAX_GEMINADAS) : 2,
+            diasAtividade: toArr(kv.DIAS_AA, ','),
+            permiteAulaDiaAA: kv.PERMITE_AULA_AA === 'SIM',
+            diasPreferidos: toArr(kv.DIAS_PREFERIDOS, ','),
+            turmasPreferidas: toArr(kv.TURMAS_PREFERIDAS, ','),
+            indispTurnos: toMap(kv.INDISP_TURNOS),
+            indispHorarios: toMap(kv.INDISP_HORARIOS),
+            manterHorarioProxAno: kv.MANTER_HORARIO_PROX_ANO === 'SIM',
+            mudancasProxAno: String(kv.MUDANCAS_PROX_ANO || '').replace(/\s*;\s*/g, '\n'),
+            observacoesEspeciais: String(kv.OBSERVACOES_ESPECIAIS || '').replace(/\s*;\s*/g, '\n')
+          }
+        };
+        const norm = normalizeImportedPayload(obj);
+        if (norm) found.push(norm);
+      });
+      if (found.length) return found;
+    }
 
     // 1) Try direct JSON (single object or array of objects)
     if (text[0] === '{' || text[0] === '[') {
@@ -5623,15 +5678,15 @@
 
   window.orgOpenImportFichasModal = function () {
     let bodyHtml =
-      '<div style="font-size:12px;color:var(--muted);">Fazer upload dos arquivos <strong>.json</strong> enviados pelos professores (pode selecionar vários de uma vez) ou colar a mensagem/código recebida no WhatsApp. Nenhuma ficha é alterada sem sua autorização abaixo.</div>' +
+      '<div style="font-size:12px;color:var(--muted);">Fazer upload dos arquivos <strong>.txt</strong> enviados pelos professores (ex.: <em>Ficha_Arnayra_2026.txt</em> — pode selecionar vários de uma vez). Nenhuma ficha é alterada sem sua autorização abaixo.</div>' +
       '<div style="background:#f8faff;border:1px solid var(--accent-bd);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:9px;">' +
         '<div class="field">' +
-          '<label>1. Upload de arquivo(s) de ficha (.json)</label>' +
-          '<input id="importFilesInput" type="file" accept=".json,.txt,application/json" multiple onchange="window.orgHandleImportFiles(this.files)" style="background:#ffffff;padding:7px;border:1px dashed var(--accent);border-radius:9px;" />' +
+          '<label>Upload de arquivo(s) de ficha (.txt)</label>' +
+          '<input id="importFilesInput" type="file" accept=".txt,.json,text/plain,application/json" multiple onchange="window.orgHandleImportFiles(this.files)" style="background:#ffffff;padding:7px;border:1px dashed var(--accent);border-radius:9px;" />' +
         '</div>' +
         '<div class="field">' +
-          '<label>2. Ou colar mensagem / código recebido pelo WhatsApp</label>' +
-          '<textarea id="importPasteArea" rows="3" placeholder="Colar aqui a mensagem do WhatsApp contendo EREFEM-FICHA:... ou JSON da ficha"></textarea>' +
+          '<label>Ou colar o conteúdo da ficha (opcional)</label>' +
+          '<textarea id="importPasteArea" rows="2" placeholder="Colar aqui o texto do arquivo .txt da ficha, se preferir"></textarea>' +
         '</div>' +
         '<div class="row">' +
           '<button type="button" class="btn btn-primary btn-sm" onclick="window.orgProcessImportPaste()">Ler texto colado</button>' +
